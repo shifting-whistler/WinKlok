@@ -2,14 +2,14 @@
 // @id              winklok
 // @name            WinKlok
 // @description     A multifunctional notification center replacement mod for Windows 11. Bringing your calendar (Local + Google calendar support), tasks, notes (Rich text & LaTeX support), and essential time utilities together in one place.
-// @version         1.3.0
+// @version         1.4.0
 // @author          Shifting Whistler
 // @github          https://github.com/shifting-whistler
 // @homepage        https://github.com/shifting-whistler
 // @license         GPL-3.0-or-later
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lcomctl32 -lole32 -loleaut32 -lruntimeobject -luser32 -lgdi32 -ld2d1 -ldwrite -ldwmapi -lwinmm -lshell32 -ladvapi32 -lwinhttp -lcomdlg32
+// @compilerOptions -finput-charset=UTF-8 -lcomctl32 -lole32 -loleaut32 -lruntimeobject -luser32 -lgdi32 -ld2d1 -ldwrite -ldwmapi -lwinmm -lshell32 -ladvapi32 -lwinhttp -lcomdlg32
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -181,6 +181,7 @@ WinKlok is free and open source software released under the **GNU General Public
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -217,7 +218,7 @@ WinKlok is free and open source software released under the **GNU General Public
 
 // ---- product information ---------------------------------------------------
 #define WK_NAME L"WinKlok"
-#define WK_VERSION L"1.3.0"
+#define WK_VERSION L"1.4.0"
 #define WK_DEVELOPER L"Shifting Whistler"
 #define WK_COPYRIGHT L"\u00A9 2026 Shifting Whistler"
 #define WK_LICENSE L"GPL-3.0-or-later"
@@ -225,6 +226,1280 @@ WinKlok is free and open source software released under the **GNU General Public
 #define WK_WINDHAWK_URL L"https://windhawk.net/mods/winklok"
 #define WK_GITHUB_URL L"https://github.com/shifting-whistler/WinKlok"
 #define WK_ISSUES_URL L"https://github.com/shifting-whistler/WinKlok/issues/new/choose" // bug reports and feature suggestions
+
+// ============================================================================
+//  TRANSLATIONS (i18n)
+//  ---------------------------------------------------------------------------
+//  The whole UI is drawn with English source strings. Every string that reaches
+//  the screen is passed through i18n::Tr(), which looks the English text up in
+//  the active language table and falls back to English when a row is missing.
+//
+//  Adding a language (no code changes):
+//    * Put a UTF-8 file named <code>.wklang in
+//          %LOCALAPPDATA%\WinKlok\translations\
+//      Format (tab between the English text and the translation):
+//          code=fr-FR
+//          name=Français
+//          Settings<TAB>Paramètres
+//          Calendar<TAB>Calendrier
+//      Lines starting with # are comments, "code"/"name" use = or :.
+//      The language appears in Settings > General > Language immediately.
+//    * Or copy one of the tables below and add it to i18n::Init(). A missing
+//      row simply keeps English, so translations can be filled in gradually.
+//
+//  Adding a new string: add the English literal to the UI as usual, then add
+//  one row to each language table. No other code changes are required.
+//  The file is UTF-8; keep it that way so the tables stay readable.
+// ============================================================================
+struct WkLangEntry
+{
+    const wchar_t *en;
+    const wchar_t *text;
+};
+
+// ---- 简体中文 -----------------------------------------------------------------
+static const WkLangEntry kLangZhCN[] = {
+    // Tabs and shared labels
+    {L"Calendar", L"日历"},
+    {L"Stopwatch", L"秒表"},
+    {L"Timer", L"计时器"},
+    {L"Alarm", L"闹钟"},
+    {L"Alarms", L"闹钟"},
+    {L"Notes", L"笔记"},
+    {L"Settings", L"设置"},
+    {L"Tasks", L"任务"},
+    {L"All", L"全部"},
+    {L"Active", L"进行中"},
+    {L"Done", L"已完成"},
+    {L"Delete", L"删除"},
+    {L"View", L"查看"},
+    {L"Laps", L"圈数"},
+    {L"Help", L"帮助"},
+    {L"Colour", L"颜色"},
+    {L"Off", L"关闭"},
+    {L"On", L"开启"},
+    {L"Wk", L"周"},
+    {L"Repeat", L"重复"},
+    {L"Start", L"开始"},
+    {L"End", L"结束"},
+    {L"Description", L"描述"},
+    {L"Read-only", L"只读"},
+    {L"Yes", L"是"},
+    {L"No", L"否"},
+    {L"Save", L"保存"},
+    {L"Cancel", L"取消"},
+    {L"Close", L"关闭"},
+    {L"Add", L"添加"},
+    {L"Confirm", L"确认"},
+    {L"Disconnect", L"断开"},
+    {L"Local", L"本地"},
+    {L"Refresh", L"刷新"},
+    {L"Rename", L"重命名"},
+    {L"AM", L"上午"},
+    {L"PM", L"下午"},
+    {L"hours", L"小时"},
+    {L"min", L"分钟"},
+    {L"sec", L"秒"},
+    {L"Once", L"一次"},
+    {L"Every day", L"每天"},
+    {L"Sound", L"声音"},
+    {L"Snooze", L"稍后提醒"},
+    {L"Dismiss", L"关闭"},
+    {L"Today", L"今天"},
+    {L"Tomorrow", L"明天"},
+    {L"Yesterday", L"昨天"},
+    {L"Now", L"刚刚"},
+    {L"Untitled", L"无标题"},
+    {L"Empty note", L"空白笔记"},
+    {L"Add a task", L"添加任务"},
+    {L"Title", L"标题"},
+    {L"Event", L"事件"},
+    {L"%d event", L"%d 个事件"},
+    {L"%d events", L"%d 个事件"},
+
+    // Alarm sounds
+    {L"Windows Alarm", L"Windows 闹钟"},
+    {L"Crystal Bells", L"水晶铃音"},
+    {L"Soft Chimes", L"柔和风铃"},
+    {L"Marimba Morning", L"马林巴晨曲"},
+    {L"Golden Harp", L"金色竖琴"},
+    {L"Sunrise", L"日出"},
+    {L"Digital Pulse", L"数字脉冲"},
+    {L"Music Box", L"八音盒"},
+    {L"Zen Gong", L"禅意锣声"},
+
+    // Calendar
+    {L"All day", L"全天"},
+    {L"All events", L"所有事件"},
+    {L"This event", L"此事件"},
+    {L"New event", L"新建事件"},
+    {L"Edit event", L"编辑事件"},
+    {L"(No title)", L"（无标题）"},
+    {L"No events on this day.", L"这一天没有事件。"},
+    {L"No events on this day. Press + to add one.", L"这一天没有事件。按 + 添加一个。"},
+    {L"Repeats \u00B7 edits change the whole series", L"重复 \u00B7 编辑将更改整个系列"},
+    {L"None", L"无"},
+    {L"Daily", L"每天"},
+    {L"Weekly", L"每周"},
+    {L"Monthly", L"每月"},
+    {L"Yearly", L"每年"},
+    {L"Custom", L"自定义"},
+    {L"Confirm?", L"确认？"},
+    {L"Delete all", L"全部删除"},
+    {L"No calendar can receive new events.", L"没有可接收新事件的日历。"},
+    {L"That event no longer exists.", L"该事件已不存在。"},
+    {L"The event no longer exists.", L"该事件已不存在。"},
+    {L"Check the start date and time.", L"请检查开始日期和时间。"},
+    {L"Check the end date and time.", L"请检查结束日期和时间。"},
+    {L"The end must not be before the start.", L"结束时间不能早于开始时间。"},
+
+    // Calendar settings
+    {L"Calendar settings", L"日历设置"},
+    {L"Calendar mode", L"日历模式"},
+    {L"Local and Google data stay separate and untouched.", L"本地和 Google 数据保持独立且互不影响。"},
+    {L"Google Calendar", L"Google 日历"},
+    {L"Week numbers", L"周数"},
+    {L"Show the week column in the calendar", L"在日历中显示周列"},
+    {L"Google calendars", L"Google 日历"},
+    {L"Local calendars", L"本地日历"},
+    {L"Show all", L"全部显示"},
+    {L"Hide all", L"全部隐藏"},
+    {L"No Google calendars yet. They appear after the first sync.", L"尚无 Google 日历。首次同步后会显示。"},
+    {L"No calendars.", L"没有日历。"},
+    {L"Repeat new events", L"新事件重复"},
+    {L"Weekly and monthly repeats are set on each event.", L"每周和每月的重复在每个事件上设置。"},
+    {L"Export .ics", L"导出 .ics"},
+    {L"Confirm clear", L"确认清除"},
+    {L"Clear events", L"清除事件"},
+    {L"Read-only calendar. Colour changes are sent to Google Calendar.", L"只读日历。颜色更改会发送到 Google 日历。"},
+    {L"Colour changes are sent to Google Calendar.", L"颜色更改会发送到 Google 日历。"},
+    {L"Delete calendar", L"删除日历"},
+    {L"+  New calendar", L"+  新建日历"},
+    {L"Import and export", L"导入和导出"},
+    {L"Google Takeout ZIP, .ics files or an iCalendar link.", L"Google Takeout ZIP、.ics 文件或 iCalendar 链接。"},
+    {L"Import file (.zip or .ics)\u2026", L"导入文件（.zip 或 .ics）\u2026"},
+    {L"Import link", L"导入链接"},
+    {L"A link is downloaded once. Use Refresh on that calendar to fetch it again. Export is on each calendar.", L"链接只会下载一次。使用该日历上的“刷新”可再次获取。每个日历上都有导出。"},
+    {L"Switch to Local mode to import or export calendars.", L"切换到本地模式以导入或导出日历。"},
+    {L"Google Calendar Sync (Advanced)", L"Google 日历同步（高级）"},
+    {L"Use your own Google Cloud OAuth client (Desktop app).", L"使用你自己的 Google Cloud OAuth 客户端（桌面应用）。"},
+    {L"Save credentials", L"保存凭据"},
+    {L"Connect account", L"连接账户"},
+    {L"Add account", L"添加账户"},
+    {L"Sync now", L"立即同步"},
+    {L"Importing calendars and Google sync setup", L"导入日历和 Google 同步设置"},
+    {L"Import and export Google Calendar data", L"导入和导出 Google 日历数据"},
+    {L"Open Google Takeout", L"打开 Google Takeout"},
+    {L"Open Google Calendar settings", L"打开 Google 日历设置"},
+    {L"Google Calendar Help Center", L"Google 日历帮助中心"},
+    {L"Set up Google Calendar Sync", L"设置 Google 日历同步"},
+    {L"Create a Google Cloud project", L"创建 Google Cloud 项目"},
+    {L"Create a project in the Google Cloud Console (any name).", L"在 Google Cloud Console 中创建一个项目（名称任意）。"},
+    {L"Turn on the Google Calendar API for that project.", L"为该项目启用 Google Calendar API。"},
+    {L"Enable the Google Calendar API", L"启用 Google Calendar API"},
+    {L"Open the OAuth consent screen", L"打开 OAuth 同意屏幕"},
+    {L"Open Credentials", L"打开凭据"},
+    {L"WinKlok contains no credentials of its own. Yours are stored encrypted for your Windows account and are only sent to Google.", L"WinKlok 本身不包含任何凭据。你的凭据会为你的 Windows 账户加密存储，并且只会发送给 Google。"},
+
+    // Calendar help (long paragraphs)
+    {L"All calendars at once: open Google Takeout, press \u201CDeselect all\u201D, tick Calendar, then Create export. Download the ZIP and choose it under Import file. Every calendar inside is added separately.", L"一次导入所有日历：打开 Google Takeout，点击“取消全选”，勾选“日历”，然后创建导出。下载 ZIP 并在“导入文件”下选择它。其中的每个日历都会单独添加。"},
+    {L"One calendar as a link: in Google Calendar open Settings, choose the calendar, then Integrate calendar. Copy the \u201CPublic address in iCal format\u201D or the \u201CSecret address in iCal format\u201D and paste it next to Import link. The link is downloaded once; press Refresh on the calendar to update it. Keep secret addresses private.", L"以链接导入单个日历：在 Google 日历中打开“设置”，选择该日历，然后选择“整合日历”。复制“iCal 格式的公开地址”或“iCal 格式的私密地址”，并粘贴到“导入链接”旁。链接只会下载一次；在该日历上按“刷新”即可更新。请妥善保管私密地址。"},
+    {L"Re-importing the same file or link never creates duplicates, and events you edited here are kept. To get a file out of WinKlok, open a calendar and press Export .ics.", L"重新导入同一文件或链接不会产生重复项，你在此编辑过的事件会被保留。要将文件从 WinKlok 导出，请打开一个日历并按“导出 .ics”。"},
+    {L"Configure the OAuth consent screen: choose External, enter an app name and your e-mail, and add your own Google account under Test users. While the app stays in Testing, Google asks you to sign in again every 7 days.", L"配置 OAuth 同意屏幕：选择“外部”，输入应用名称和你的电子邮件，并在“测试用户”下添加你自己的 Google 账户。当应用处于“测试”状态时，Google 会每 7 天要求你重新登录。"},
+    {L"On the consent screen open Data access, choose Add or remove scopes and tick: .../auth/calendar (See, edit, share and permanently delete all calendars). This one scope covers events, the calendar list and deleting calendars.", L"在同意屏幕上打开“数据访问”，选择“添加或移除范围”，然后勾选：.../auth/calendar（查看、编辑、共享和永久删除所有日历）。这一个范围涵盖事件、日历列表和删除日历。"},
+    {L"Open Credentials, choose Create credentials > OAuth client ID, set the application type to Desktop app and create it. Copy the Client ID and the Client secret.", L"打开“凭据”，选择“创建凭据”>“OAuth 客户端 ID”，将应用类型设为“桌面应用”并创建。复制客户端 ID 和客户端密钥。"},
+    {L"Paste both above, press Save credentials, then Connect account and approve access in your browser. Then switch Calendar mode to Google Calendar.", L"将两者粘贴到上方，按“保存凭据”，然后按“连接账户”并在浏览器中批准访问。接着将日历模式切换为 Google 日历。"},
+
+    // Status and errors
+    {L"Connect a Google account first.", L"请先连接 Google 账户。"},
+    {L"Click Confirm to delete this calendar and its events", L"点击“确认”删除此日历及其事件"},
+    {L"Calendar deleted. Updating Google\u2026", L"日历已删除。正在更新 Google\u2026"},
+    {L"Click Confirm to remove every event", L"点击“确认”移除所有事件"},
+    {L"Events removed. Updating Google\u2026", L"事件已移除。正在更新 Google\u2026"},
+    {L"Removed %d event", L"已移除 %d 个事件"},
+    {L"Removed %d events", L"已移除 %d 个事件"},
+    {L"Credentials saved", L"凭据已保存"},
+    {L"Enter a Client ID and Secret first", L"请先输入客户端 ID 和密钥"},
+    {L"Disconnected", L"已断开"},
+    {L"Another task is still running. Try again in a moment.", L"另一个任务仍在运行。请稍后再试。"},
+    {L"The task failed.", L"任务失败。"},
+    {L"Syncing\u2026", L"正在同步\u2026"},
+    {L"Enter a name for the calendar.", L"请输入日历名称。"},
+    {L"That name is reserved for the default calendar.", L"该名称是默认日历的保留名称。"},
+    {L"A calendar with that name already exists.", L"已存在同名日历。"},
+    {L"Calendar not found.", L"找不到日历。"},
+    {L"The default calendar cannot be renamed.", L"无法重命名默认日历。"},
+    {L"The default calendar cannot be deleted.", L"无法删除默认日历。"},
+    {L"The calendar no longer exists.", L"日历已不存在。"},
+    {L"The text is too long.", L"文本过长。"},
+    {L"This event is read-only.", L"此事件为只读。"},
+    {L"Switch to Local mode to manage local calendars.", L"切换到本地模式以管理本地日历。"},
+    {L"Google calendars are renamed in Google Calendar.", L"Google 日历需在 Google 日历中重命名。"},
+    {L"This ZIP file could not be read (it may be damaged).", L"无法读取此 ZIP 文件（可能已损坏）。"},
+    {L"No calendar data was found. The file is not a valid iCalendar (.ics) or Google Takeout file.", L"未找到日历数据。该文件不是有效的 iCalendar (.ics) 或 Google Takeout 文件。"},
+    {L"No .ics calendar was found in this file.", L"此文件中未找到 .ics 日历。"},
+    {L"New calendar \u201C%s\u201D: %d new", L"新建日历“%s”：%d 个新增"},
+    {L"Updated \u201C%s\u201D: %d new", L"已更新“%s”：%d 个新增"},
+    {L", %d updated", L"，%d 个已更新"},
+    {L", %d unchanged", L"，%d 个未变"},
+    {L", %d edited here (kept)", L"，%d 个在此编辑（已保留）"},
+    {L", %d removed (deleted at the source)", L"，%d 个已移除（源已删除）"},
+    {L", %d skipped (unreadable)", L"，%d 个已跳过（无法读取）"},
+    {L"Nothing was removed because the source was incomplete or empty.", L"未移除任何内容，因为源不完整或为空。"},
+    {L"%d event with an unknown time zone uses local time.", L"%d 个事件使用未知时区，已按本地时间处理。"},
+    {L"%d events with an unknown time zone use local time.", L"%d 个事件使用未知时区，已按本地时间处理。"},
+    {L"Import cancelled.", L"导入已取消。"},
+    {L"Importing\u2026", L"正在导入\u2026"},
+    {L"Downloading\u2026", L"正在下载\u2026"},
+    {L"Refreshing\u2026", L"正在刷新\u2026"},
+    {L"Connecting\u2026", L"正在连接\u2026"},
+    {L"Disconnecting\u2026", L"正在断开\u2026"},
+    {L"The file could not be opened or is too large.", L"无法打开文件，或文件过大。"},
+    {L"Enter a full link that starts with https:// (or webcal://).", L"请输入以 https://（或 webcal://）开头的完整链接。"},
+    {L"This calendar was not imported from a link.", L"此日历不是通过链接导入的。"},
+    {L"Last synced at %s.", L"上次同步：%s。"},
+    {L"No account connected.", L"未连接账户。"},
+    {L"Waiting for you to approve access in your browser\u2026", L"正在等待你在浏览器中批准访问\u2026"},
+    {L"You can close this tab and return to WinKlok.", L"你可以关闭此标签页并返回 WinKlok。"},
+    {L"Access was not granted.", L"未授予访问权限。"},
+    {L"Google returned an error: ", L"Google 返回错误："},
+    {L"\nWarning: the changes could not be saved to disk.", L"\n警告：更改无法保存到磁盘。"},
+    {L"Applies immediately", L"立即生效"},
+    {L"Only https:// links are supported. Nothing was changed.", L"仅支持 https:// 链接。未做任何更改。"},
+    {L"The address could not be reached", L"无法访问该地址"},
+    {L"Nothing was changed.", L"未做任何更改。"},
+    {L"The server answered with an error (HTTP", L"服务器返回错误 (HTTP"},
+    {L"Check that the link is correct and public.", L"请检查链接是否正确且公开。"},
+    {L"The file could not be written. Choose another location.", L"无法写入文件。请选择其他位置。"},
+    {L"Exported %d event.", L"已导出 %d 个事件。"},
+    {L"Exported %d events.", L"已导出 %d 个事件。"},
+    {L"Enter your Client ID and Client Secret, then connect again.", L"请输入客户端 ID 和密钥，然后重新连接。"},
+    {L"Offline: could not reach Google. WinKlok will retry.", L"离线：无法连接 Google。WinKlok 将重试。"},
+    {L"Offline: could not reach Google.", L"离线：无法连接 Google。"},
+    {L"Offline: changes are saved here and will sync when Google is reachable.", L"离线：更改已保存在此处，待 Google 可连接时会同步。"},
+    {L"Google is busy (HTTP %d). Will retry.", L"Google 繁忙 (HTTP %d)。将重试。"},
+    {L"Could not read the calendar list (HTTP %d).", L"无法读取日历列表 (HTTP %d)。"},
+    {L"Could not read events of", L"无法读取"},
+    {L"Google is temporarily unavailable", L"Google 暂时不可用"},
+    {L"Google is temporarily unavailable (HTTP %d).", L"Google 暂时不可用 (HTTP %d)。"},
+    {L"Google refused a change", L"Google 拒绝了更改"},
+    {L"Google refused. Press Connect account again to grant the Calendar permission.", L"Google 拒绝。请再次按“连接账户”以授予日历权限。"},
+    {L"Google sign-in expired or was revoked. Connect the account again.", L"Google 登录已过期或被撤销。请重新连接账户。"},
+    {L"Google rejected the credentials", L"Google 拒绝了这些凭据"},
+    {L"Check the Client ID and Secret.", L"请检查客户端 ID 和密钥。"},
+    {L"Time's up  (%s)", L"时间到  （%s）"},
+    {L"%d file in the archive could not be read and was skipped.", L"压缩包中有 %d 个文件无法读取，已跳过。"},
+    {L"%d files in the archive could not be read and were skipped.", L"压缩包中有 %d 个文件无法读取，已跳过。"},
+    {L"Only calendars you own can be changed here.", L"只能在此更改你拥有的日历。"},
+    {L"The primary calendar cannot be deleted.", L"无法删除主日历。"},
+    {L"Enter and save your Client ID and Client Secret first.", L"请先输入并保存客户端 ID 和密钥。"},
+    {L"Network support is not available.", L"网络支持不可用。"},
+    {L"Network support could not be started.", L"无法启动网络支持。"},
+    {L"Could not open a local port for the sign-in.", L"无法为登录打开本地端口。"},
+    {L"Could not listen on a local port for the sign-in.", L"无法监听用于登录的本地端口。"},
+    {L"Could not read the local port.", L"无法读取本地端口。"},
+    {L"Cancelled.", L"已取消。"},
+    {L"The sign-in timed out. Try connecting again.", L"登录超时。请重新连接。"},
+    {L"No answer was received from the browser.", L"未收到浏览器的响应。"},
+    {L"Could not reach Google to finish the sign-in.", L"无法连接 Google 以完成登录。"},
+    {L"Google did not accept the credentials", L"Google 不接受这些凭据"},
+    {L"Check the Client ID, the Client Secret and that the OAuth client type is \u201CDesktop app\u201D.", L"请检查客户端 ID、客户端密钥，以及 OAuth 客户端类型是否为“桌面应用”。"},
+    {L"Google Calendar API is not enabled for your Cloud project. Enable it, then connect again (see Help).", L"你的 Cloud 项目未启用 Google Calendar API。请启用后重新连接（见帮助）。"},
+    {L"Connected %s. Switch to Google Calendar mode to see its events.", L"已连接 %s。切换到 Google 日历模式以查看事件。"},
+    {L"Connected, but the account could not be identified (HTTP", L"已连接，但无法识别账户 (HTTP"},
+
+    // Stopwatch and timer
+    {L"Start the stopwatch, then press the flag to record laps.", L"启动秒表，然后按旗标记录圈数。"},
+    {L"Lap %d", L"第 %d 圈"},
+    {L"+ Save", L"+ 保存"},
+    {L"Right-click a preset to show its remove button", L"右键点击预设可显示其删除按钮"},
+    {L"Running timers", L"运行中的计时器"},
+    {L"Set a time first", L"请先设置时间"},
+    {L"Preset saved", L"预设已保存"},
+    {L"paused", L"已暂停"},
+    {L"ends", L"结束于"},
+
+    // Alarms
+    {L"No alarms yet. Press + to add one.", L"还没有闹钟。按 + 添加一个。"},
+    {L"Edit alarm", L"编辑闹钟"},
+    {L"New alarm", L"新建闹钟"},
+    {L"No days selected: rings once", L"未选择日期：响一次"},
+    {L"%d min", L"%d 分钟"},
+    {L"%d min ", L"%d 分钟 "},
+    {L"%d h", L"%d 小时"},
+    {L"%d h ", L"%d 小时 "},
+    {L"%d s", L"%d 秒"},
+
+    // Notes
+    {L"No notes yet. Press + to add one.", L"还没有笔记。按 + 添加一个。"},
+    {L"No matching notes", L"没有匹配的笔记"},
+    {L"Empty note. Tap the pencil to write or paste something.", L"空白笔记。点击铅笔即可书写或粘贴内容。"},
+    {L"%d character", L"%d 个字符"},
+    {L"%d characters", L"%d 个字符"},
+    {L"%d character  \u00B7  saved automatically", L"%d 个字符  \u00B7  自动保存"},
+    {L"%d characters  \u00B7  saved automatically", L"%d 个字符  \u00B7  自动保存"},
+    {L"Created", L"创建于"},
+    {L"Nothing to copy", L"没有可复制的内容"},
+    {L"Note text copied", L"笔记正文已复制"},
+    {L"Could not access the clipboard", L"无法访问剪贴板"},
+    {L"Note exported", L"笔记已导出"},
+    {L"Export note", L"导出笔记"},
+    {L"Import calendar", L"导入日历"},
+    {L"Export calendar", L"导出日历"},
+    {L"Calendar files (*.zip;*.ics)", L"日历文件 (*.zip;*.ics)"},
+    {L"iCalendar (*.ics)", L"iCalendar (*.ics)"},
+    {L"Markdown (*.md)", L"Markdown (*.md)"},
+    {L"WinKlok backup (*.wkbak)", L"WinKlok 备份 (*.wkbak)"},
+
+    // Tasks
+    {L"The task list is full", L"任务列表已满"},
+    {L"Click again to delete all tasks", L"再次点击以删除所有任务"},
+    {L"Completed tasks", L"已完成任务"},
+    {L"No tasks yet. Tap + to add one.", L"还没有任务。点击 + 添加一个。"},
+    {L"No completed tasks.", L"没有已完成的任务。"},
+    {L"No active tasks.", L"没有进行中的任务。"},
+
+    // Settings
+    {L"General settings", L"常规设置"},
+    {L"Notification settings", L"通知设置"},
+    {L"Tabs, time format, horizontal position and look", L"标签页、时间格式、水平位置和外观"},
+    {L"Notification icon and panel", L"通知图标和面板"},
+    {L"Events, calendars, import and Google sync", L"事件、日历、导入和 Google 同步"},
+    {L"Sync time now", L"立即同步时间"},
+    {L"Syncing time\u2026", L"正在同步时间\u2026"},
+    {L"About WinKlok", L"关于 WinKlok"},
+    {L"Version", L"版本"},
+    {L"Developer", L"开发者"},
+    {L"License", L"许可证"},
+    {L"Windhawk Page", L"Windhawk 页面"},
+    {L"GitHub Repo", L"GitHub 仓库"},
+    {L"Report a bug or suggest a feature", L"报告错误或建议功能"},
+    {L"A calmer, smarter clock mod for Windows 11 taskbar.", L"更从容、更智能的 Windows 11 任务栏时钟模组。"},
+
+    // Notification settings
+    {L"Notification panel", L"通知面板"},
+    {L"Notification icon", L"通知图标"},
+    {L"Off, always shown, or only with notifications", L"关闭、始终显示或仅在收到通知时显示"},
+    {L"When notified", L"收到通知时"},
+    {L"Icon position", L"图标位置"},
+    {L"Left of the clock", L"时钟左侧"},
+    {L"Right of the clock", L"时钟右侧"},
+    {L"Separate panel", L"独立面板"},
+    {L"Above WinKlok", L"显示在 WinKlok 上方"},
+
+    // General settings
+    {L"Taskbar previews", L"任务栏预览"},
+    {L"Stopwatch / timer next to the clock", L"时钟旁的秒表/计时器"},
+    {L"Visible tabs", L"可见标签页"},
+    {L"Click to show or hide, drag to reorder", L"点击显示或隐藏，拖动重新排序"},
+    {L"Time format", L"时间格式"},
+    {L"12-hour", L"12 小时制"},
+    {L"24-hour", L"24 小时制"},
+    {L"Clock with seconds", L"带秒的时钟"},
+    {L"At the top of the Calendar page", L"在日历页面顶部"},
+    {L"Panel material", L"面板材质"},
+    {L"Acrylic blur", L"亚克力模糊"},
+    {L"Simple", L"简约"},
+    {L"Panel horizontal position", L"面板水平位置"},
+    {L"Slide along the screen. Right is the default.", L"沿屏幕滑动。默认为右侧。"},
+    {L"Right edge", L"右边缘"},
+    {L"Left edge", L"左边缘"},
+    {L"%d px from right", L"距右侧 %d 像素"},
+    {L"Preview layout", L"预览布局"},
+    {L"Side by side", L"并排"},
+    {L"Stacked (compact)", L"堆叠（紧凑）"},
+    {L"Default timer sound", L"默认计时器声音"},
+    {L"Default alarm sound", L"默认闹钟声音"},
+    {L"Backup", L"备份"},
+    {L"Notes, tasks, alarms, presets, local calendars", L"笔记、任务、闹钟、预设、本地日历"},
+    {L"Export\u2026", L"导出\u2026"},
+    {L"Restore\u2026", L"恢复\u2026"},
+    {L"Language", L"语言"},
+    {L"Follow Windows", L"跟随系统"},
+
+    // Backup and restore
+    {L"Backup saved", L"备份已保存"},
+    {L"Could not write the file", L"无法写入文件"},
+    {L"Export WinKlok data", L"导出 WinKlok 数据"},
+    {L"Restore WinKlok data", L"恢复 WinKlok 数据"},
+    {L"This is not a WinKlok backup", L"这不是 WinKlok 备份"},
+    {L"Replace your notes, tasks, alarms, timer presets and local calendars with this backup?", L"要用此备份替换你的笔记、任务、闹钟、计时器预设和本地日历吗？"},
+    {L"The calendars in this backup could not be read", L"无法读取此备份中的日历"},
+    {L"Backup restored", L"备份已恢复"},
+    {L"WinKlok backup", L"WinKlok 备份"},
+    {L"All files", L"所有文件"},
+
+    // Time sync
+    {L"Time synced", L"时间已同步"},
+    {L"Time sync was cancelled", L"时间同步已取消"},
+    {L"Time sync failed", L"时间同步失败"},
+
+    // Notification panel
+    {L"Notifications", L"通知"},
+    {L"Clear all", L"全部清除"},
+    {L"Can\u2019t read Windows notifications", L"无法读取 Windows 通知"},
+    {L"WinKlok couldn\u2019t open the notification list on this PC.", L"WinKlok 无法在此电脑上打开通知列表。"},
+    {L"Open Windows notifications", L"打开 Windows 通知"},
+    {L"No new notifications", L"没有新通知"},
+    {L"Do not disturb is on", L"勿扰模式已开启"},
+    {L"Priority apps only; the rest arrive here silently", L"仅限优先应用；其余通知会静默显示在此处"},
+    {L"Show less", L"收起"},
+    {L"Show %d more notification", L"再显示 %d 条通知"},
+    {L"Show %d more notifications", L"再显示 %d 条通知"},
+    {L"Notification", L"通知"},
+    {L"SW :", L"秒表 :"},
+    {L"TI :", L"计时 :"},
+
+    // Alert windows
+    {L"Alarm  \u2022  ", L"闹钟  \u2022  "},
+    {L"Timer ended  \u2022  ", L"计时器结束  \u2022  "},
+    {L"While you were away", L"你离开期间"},
+    {L"You missed 1 alarm or timer", L"你错过了 1 个闹钟或计时器"},
+    {L"You missed %d alarms and timers", L"你错过了 %d 个闹钟和计时器"},
+    {L"Timer ended", L"计时器结束"},
+    {L"%d times", L"%d 次"},
+    {L"Snooze %d min", L"%d 分钟后提醒"},
+    {L"+1 min", L"+1 分钟"},
+    {L"+5 min", L"+5 分钟"},
+
+    // Edit placeholders
+    {L"Timer name (optional)", L"计时器名称（可选）"},
+    {L"Alarm name (optional)", L"闹钟名称（可选）"},
+    {L"Add title", L"添加标题"},
+    {L"Add location", L"添加位置"},
+    {L"Calendar name", L"日历名称"},
+    {L"New calendar name", L"新日历名称"},
+    {L"iCalendar link (https://\u2026)", L"iCalendar 链接 (https://\u2026)"},
+    {L"Client ID", L"客户端 ID"},
+    {L"Client Secret (stored encrypted)", L"客户端密钥（加密存储）"},
+    {L"Client ID saved. Type to replace", L"客户端 ID 已保存。输入以替换"},
+    {L"Secret saved (encrypted). Type to replace", L"密钥已保存（加密）。输入以替换"},
+
+    // Date patterns (used with the matching Windows locale)
+    {L"dddd, MMMM d", L"M月d日 dddd"},
+    {L"MMMM yyyy", L"yyyy年M月"},
+    {L"ddd, MMM d", L"M月d日 ddd"},
+    {L"ddd, MMM d, yyyy", L"yyyy年M月d日 ddd"},
+    {L"MMM d", L"M月d日"},
+    {L"MMM d, yyyy", L"yyyy年M月d日"},
+
+    // Menu separators and counters that are built from fragments
+    {L"+%d more", L"+%d 项"},
+    {L"+ %d more", L"+ %d 项"},
+    {L" %d more", L" 另外 %d 项"},
+};
+
+// ---- 繁體中文 -----------------------------------------------------------------
+static const WkLangEntry kLangZhTW[] = {
+    // Tabs and shared labels
+    {L"Calendar", L"日曆"},
+    {L"Stopwatch", L"碼錶"},
+    {L"Timer", L"計時器"},
+    {L"Alarm", L"鬧鐘"},
+    {L"Alarms", L"鬧鐘"},
+    {L"Notes", L"備忘錄"},
+    {L"Settings", L"設定"},
+    {L"Tasks", L"待辦事項"},
+    {L"All", L"全部"},
+    {L"Active", L"進行中"},
+    {L"Done", L"已完成"},
+    {L"Delete", L"刪除"},
+    {L"View", L"檢視"},
+    {L"Laps", L"圈數"},
+    {L"Help", L"說明"},
+    {L"Colour", L"顏色"},
+    {L"Off", L"關閉"},
+    {L"On", L"開啟"},
+    {L"Wk", L"週"},
+    {L"Repeat", L"重複"},
+    {L"Start", L"開始"},
+    {L"End", L"結束"},
+    {L"Description", L"描述"},
+    {L"Read-only", L"唯讀"},
+    {L"Yes", L"是"},
+    {L"No", L"否"},
+    {L"Save", L"儲存"},
+    {L"Cancel", L"取消"},
+    {L"Close", L"關閉"},
+    {L"Add", L"新增"},
+    {L"Confirm", L"確認"},
+    {L"Disconnect", L"中斷連結"},
+    {L"Local", L"本機"},
+    {L"Refresh", L"重新整理"},
+    {L"Rename", L"重新命名"},
+    {L"AM", L"上午"},
+    {L"PM", L"下午"},
+    {L"hours", L"小時"},
+    {L"min", L"分鐘"},
+    {L"sec", L"秒"},
+    {L"Once", L"一次"},
+    {L"Every day", L"每天"},
+    {L"Sound", L"音效"},
+    {L"Snooze", L"稍後提醒"},
+    {L"Dismiss", L"關閉"},
+    {L"Today", L"今天"},
+    {L"Tomorrow", L"明天"},
+    {L"Yesterday", L"昨天"},
+    {L"Now", L"剛剛"},
+    {L"Untitled", L"無標題"},
+    {L"Empty note", L"空白備忘錄"},
+    {L"Add a task", L"新增待辦事項"},
+    {L"Title", L"標題"},
+    {L"Event", L"活動"},
+    {L"%d event", L"%d 個活動"},
+    {L"%d events", L"%d 個活動"},
+
+    // Alarm sounds
+    {L"Windows Alarm", L"Windows 鬧鐘"},
+    {L"Crystal Bells", L"水晶鈴聲"},
+    {L"Soft Chimes", L"柔和風鈴"},
+    {L"Marimba Morning", L"馬林巴晨曲"},
+    {L"Golden Harp", L"金色豎琴"},
+    {L"Sunrise", L"日出"},
+    {L"Digital Pulse", L"數位脈衝"},
+    {L"Music Box", L"音樂盒"},
+    {L"Zen Gong", L"禪意鑼聲"},
+
+    // Calendar
+    {L"All day", L"全天"},
+    {L"All events", L"所有活動"},
+    {L"This event", L"此活動"},
+    {L"New event", L"新增活動"},
+    {L"Edit event", L"編輯活動"},
+    {L"(No title)", L"（無標題）"},
+    {L"No events on this day.", L"這一天沒有活動。"},
+    {L"No events on this day. Press + to add one.", L"這一天沒有活動。按 + 新增一個。"},
+    {L"Repeats \u00B7 edits change the whole series", L"重複 \u00B7 編輯將變更整個系列"},
+    {L"None", L"無"},
+    {L"Daily", L"每天"},
+    {L"Weekly", L"每週"},
+    {L"Monthly", L"每月"},
+    {L"Yearly", L"每年"},
+    {L"Custom", L"自訂"},
+    {L"Confirm?", L"確認？"},
+    {L"Delete all", L"全部刪除"},
+    {L"No calendar can receive new events.", L"沒有可接收新活動的日曆。"},
+    {L"That event no longer exists.", L"該活動已不存在。"},
+    {L"The event no longer exists.", L"該活動已不存在。"},
+    {L"Check the start date and time.", L"請檢查開始日期和時間。"},
+    {L"Check the end date and time.", L"請檢查結束日期和時間。"},
+    {L"The end must not be before the start.", L"結束時間不能早於開始時間。"},
+
+    // Calendar settings
+    {L"Calendar settings", L"日曆設定"},
+    {L"Calendar mode", L"日曆模式"},
+    {L"Local and Google data stay separate and untouched.", L"本機與 Google 資料保持獨立且互不影響。"},
+    {L"Google Calendar", L"Google 日曆"},
+    {L"Week numbers", L"週數"},
+    {L"Show the week column in the calendar", L"在日曆中顯示週次欄"},
+    {L"Google calendars", L"Google 日曆"},
+    {L"Local calendars", L"本機日曆"},
+    {L"Show all", L"全部顯示"},
+    {L"Hide all", L"全部隱藏"},
+    {L"No Google calendars yet. They appear after the first sync.", L"尚無 Google 日曆。首次同步後會顯示。"},
+    {L"No calendars.", L"沒有日曆。"},
+    {L"Repeat new events", L"新活動重複"},
+    {L"Weekly and monthly repeats are set on each event.", L"每週與每月的重複會在每個活動上設定。"},
+    {L"Export .ics", L"匯出 .ics"},
+    {L"Confirm clear", L"確認清除"},
+    {L"Clear events", L"清除活動"},
+    {L"Read-only calendar. Colour changes are sent to Google Calendar.", L"唯讀日曆。顏色變更會傳送到 Google 日曆。"},
+    {L"Colour changes are sent to Google Calendar.", L"顏色變更會傳送到 Google 日曆。"},
+    {L"Delete calendar", L"刪除日曆"},
+    {L"+  New calendar", L"+  新增日曆"},
+    {L"Import and export", L"匯入與匯出"},
+    {L"Google Takeout ZIP, .ics files or an iCalendar link.", L"Google Takeout ZIP、.ics 檔案或 iCalendar 連結。"},
+    {L"Import file (.zip or .ics)\u2026", L"匯入檔案（.zip 或 .ics）\u2026"},
+    {L"Import link", L"匯入連結"},
+    {L"A link is downloaded once. Use Refresh on that calendar to fetch it again. Export is on each calendar.", L"連結只會下載一次。使用該日曆上的「重新整理」可再次取得。每個日曆上都有匯出。"},
+    {L"Switch to Local mode to import or export calendars.", L"切換到本機模式以匯入或匯出日曆。"},
+    {L"Google Calendar Sync (Advanced)", L"Google 日曆同步（進階）"},
+    {L"Use your own Google Cloud OAuth client (Desktop app).", L"使用你自己的 Google Cloud OAuth 用戶端（桌面應用程式）。"},
+    {L"Save credentials", L"儲存認證"},
+    {L"Connect account", L"連結帳戶"},
+    {L"Add account", L"新增帳戶"},
+    {L"Sync now", L"立即同步"},
+    {L"Importing calendars and Google sync setup", L"匯入日曆與 Google 同步設定"},
+    {L"Import and export Google Calendar data", L"匯入與匯出 Google 日曆資料"},
+    {L"Open Google Takeout", L"開啟 Google Takeout"},
+    {L"Open Google Calendar settings", L"開啟 Google 日曆設定"},
+    {L"Google Calendar Help Center", L"Google 日曆說明中心"},
+    {L"Set up Google Calendar Sync", L"設定 Google 日曆同步"},
+    {L"Create a Google Cloud project", L"建立 Google Cloud 專案"},
+    {L"Create a project in the Google Cloud Console (any name).", L"在 Google Cloud Console 中建立一個專案（名稱任意）。"},
+    {L"Turn on the Google Calendar API for that project.", L"為該專案啟用 Google Calendar API。"},
+    {L"Enable the Google Calendar API", L"啟用 Google Calendar API"},
+    {L"Open the OAuth consent screen", L"開啟 OAuth 同意畫面"},
+    {L"Open Credentials", L"開啟憑證"},
+    {L"WinKlok contains no credentials of its own. Yours are stored encrypted for your Windows account and are only sent to Google.", L"WinKlok 本身不包含任何認證。你的認證會為你的 Windows 帳戶加密儲存，且只會傳送給 Google。"},
+
+    // Calendar help (long paragraphs)
+    {L"All calendars at once: open Google Takeout, press \u201CDeselect all\u201D, tick Calendar, then Create export. Download the ZIP and choose it under Import file. Every calendar inside is added separately.", L"一次匯入所有日曆：開啟 Google Takeout，點選「取消全選」，勾選「日曆」，然後建立匯出。下載 ZIP 並在「匯入檔案」下選擇它。其中的每個日曆都會分別新增。"},
+    {L"One calendar as a link: in Google Calendar open Settings, choose the calendar, then Integrate calendar. Copy the \u201CPublic address in iCal format\u201D or the \u201CSecret address in iCal format\u201D and paste it next to Import link. The link is downloaded once; press Refresh on the calendar to update it. Keep secret addresses private.", L"以連結匯入單一日曆：在 Google 日曆中開啟「設定」，選擇該日曆，然後選擇「整合日曆」。複製「iCal 格式的公開網址」或「iCal 格式的私密網址」，並貼到「匯入連結」旁。連結只會下載一次；在該日曆上按「重新整理」即可更新。請妥善保管私密網址。"},
+    {L"Re-importing the same file or link never creates duplicates, and events you edited here are kept. To get a file out of WinKlok, open a calendar and press Export .ics.", L"重新匯入同一檔案或連結不會產生重複項目，你在此編輯過的活動會被保留。若要從 WinKlok 匯出檔案，請開啟一個日曆並按「匯出 .ics」。"},
+    {L"Configure the OAuth consent screen: choose External, enter an app name and your e-mail, and add your own Google account under Test users. While the app stays in Testing, Google asks you to sign in again every 7 days.", L"設定 OAuth 同意畫面：選擇「外部」，輸入應用程式名稱與你的電子郵件，並在「測試使用者」下新增你自己的 Google 帳戶。當應用程式處於「測試」狀態時，Google 會每 7 天要求你重新登入。"},
+    {L"On the consent screen open Data access, choose Add or remove scopes and tick: .../auth/calendar (See, edit, share and permanently delete all calendars). This one scope covers events, the calendar list and deleting calendars.", L"在同意畫面上開啟「資料存取」，選擇「新增或移除範圍」，然後勾選：.../auth/calendar（查看、編輯、共用和永久刪除所有日曆）。這一個範圍涵蓋活動、日曆清單和刪除日曆。"},
+    {L"Open Credentials, choose Create credentials > OAuth client ID, set the application type to Desktop app and create it. Copy the Client ID and the Client secret.", L"開啟「憑證」，選擇「建立憑證」>「OAuth 用戶端 ID」，將應用程式類型設為「桌面應用程式」並建立。複製用戶端 ID 與用戶端密鑰。"},
+    {L"Paste both above, press Save credentials, then Connect account and approve access in your browser. Then switch Calendar mode to Google Calendar.", L"將兩者貼到上方，按「儲存認證」，然後按「連結帳戶」並在瀏覽器中核准存取。接著將日曆模式切換為 Google 日曆。"},
+
+    // Status and errors
+    {L"Connect a Google account first.", L"請先連結 Google 帳戶。"},
+    {L"Click Confirm to delete this calendar and its events", L"點選「確認」刪除此日曆及其活動"},
+    {L"Calendar deleted. Updating Google\u2026", L"日曆已刪除。正在更新 Google\u2026"},
+    {L"Click Confirm to remove every event", L"點選「確認」移除所有活動"},
+    {L"Events removed. Updating Google\u2026", L"活動已移除。正在更新 Google\u2026"},
+    {L"Removed %d event", L"已移除 %d 個活動"},
+    {L"Removed %d events", L"已移除 %d 個活動"},
+    {L"Credentials saved", L"認證已儲存"},
+    {L"Enter a Client ID and Secret first", L"請先輸入用戶端 ID 與密鑰"},
+    {L"Disconnected", L"已中斷連結"},
+    {L"Another task is still running. Try again in a moment.", L"另一個工作仍在執行。請稍後再試。"},
+    {L"The task failed.", L"工作失敗。"},
+    {L"Syncing\u2026", L"正在同步\u2026"},
+    {L"Enter a name for the calendar.", L"請輸入日曆名稱。"},
+    {L"That name is reserved for the default calendar.", L"該名稱是預設日曆的保留名稱。"},
+    {L"A calendar with that name already exists.", L"已存在同名日曆。"},
+    {L"Calendar not found.", L"找不到日曆。"},
+    {L"The default calendar cannot be renamed.", L"無法重新命名預設日曆。"},
+    {L"The default calendar cannot be deleted.", L"無法刪除預設日曆。"},
+    {L"The calendar no longer exists.", L"日曆已不存在。"},
+    {L"The text is too long.", L"文字過長。"},
+    {L"This event is read-only.", L"此活動為唯讀。"},
+    {L"Switch to Local mode to manage local calendars.", L"切換到本機模式以管理本機日曆。"},
+    {L"Google calendars are renamed in Google Calendar.", L"Google 日曆需在 Google 日曆中重新命名。"},
+    {L"This ZIP file could not be read (it may be damaged).", L"無法讀取此 ZIP 檔案（可能已損毀）。"},
+    {L"No calendar data was found. The file is not a valid iCalendar (.ics) or Google Takeout file.", L"未找到日曆資料。此檔案不是有效的 iCalendar (.ics) 或 Google Takeout 檔案。"},
+    {L"No .ics calendar was found in this file.", L"此檔案中未找到 .ics 日曆。"},
+    {L"New calendar \u201C%s\u201D: %d new", L"新增日曆「%s」：%d 個新增"},
+    {L"Updated \u201C%s\u201D: %d new", L"已更新「%s」：%d 個新增"},
+    {L", %d updated", L"，%d 個已更新"},
+    {L", %d unchanged", L"，%d 個未變"},
+    {L", %d edited here (kept)", L"，%d 個在此編輯（已保留）"},
+    {L", %d removed (deleted at the source)", L"，%d 個已移除（來源已刪除）"},
+    {L", %d skipped (unreadable)", L"，%d 個已略過（無法讀取）"},
+    {L"Nothing was removed because the source was incomplete or empty.", L"未移除任何內容，因為來源不完整或為空。"},
+    {L"%d event with an unknown time zone uses local time.", L"%d 個活動使用未知時區，已按本機時間處理。"},
+    {L"%d events with an unknown time zone use local time.", L"%d 個活動使用未知時區，已按本機時間處理。"},
+    {L"Import cancelled.", L"匯入已取消。"},
+    {L"Importing\u2026", L"正在匯入\u2026"},
+    {L"Downloading\u2026", L"正在下載\u2026"},
+    {L"Refreshing\u2026", L"正在重新整理\u2026"},
+    {L"Connecting\u2026", L"正在連結\u2026"},
+    {L"Disconnecting\u2026", L"正在中斷連結\u2026"},
+    {L"The file could not be opened or is too large.", L"無法開啟檔案，或檔案過大。"},
+    {L"Enter a full link that starts with https:// (or webcal://).", L"請輸入以 https://（或 webcal://）開頭的完整連結。"},
+    {L"This calendar was not imported from a link.", L"此日曆不是透過連結匯入的。"},
+    {L"Last synced at %s.", L"上次同步：%s。"},
+    {L"No account connected.", L"未連結帳戶。"},
+    {L"Waiting for you to approve access in your browser\u2026", L"正在等待你在瀏覽器中核准存取\u2026"},
+    {L"You can close this tab and return to WinKlok.", L"你可以關閉此分頁並返回 WinKlok。"},
+    {L"Access was not granted.", L"未授予存取權限。"},
+    {L"Google returned an error: ", L"Google 傳回錯誤："},
+    {L"\nWarning: the changes could not be saved to disk.", L"\n警告：變更無法儲存到磁碟。"},
+    {L"Applies immediately", L"立即生效"},
+    {L"Only https:// links are supported. Nothing was changed.", L"僅支援 https:// 連結。未做任何變更。"},
+    {L"The address could not be reached", L"無法連線至該位址"},
+    {L"Nothing was changed.", L"未做任何變更。"},
+    {L"The server answered with an error (HTTP", L"伺服器傳回錯誤 (HTTP"},
+    {L"Check that the link is correct and public.", L"請檢查連結是否正確且公開。"},
+    {L"The file could not be written. Choose another location.", L"無法寫入檔案。請選擇其他位置。"},
+    {L"Exported %d event.", L"已匯出 %d 個活動。"},
+    {L"Exported %d events.", L"已匯出 %d 個活動。"},
+    {L"Enter your Client ID and Client Secret, then connect again.", L"請輸入用戶端 ID 與密鑰，然後重新連結。"},
+    {L"Offline: could not reach Google. WinKlok will retry.", L"離線：無法連線至 Google。WinKlok 將重試。"},
+    {L"Offline: could not reach Google.", L"離線：無法連線至 Google。"},
+    {L"Offline: changes are saved here and will sync when Google is reachable.", L"離線：變更已儲存在此處，待 Google 可連線時會同步。"},
+    {L"Google is busy (HTTP %d). Will retry.", L"Google 忙碌 (HTTP %d)。將重試。"},
+    {L"Could not read the calendar list (HTTP %d).", L"無法讀取日曆清單 (HTTP %d)。"},
+    {L"Could not read events of", L"無法讀取"},
+    {L"Google is temporarily unavailable", L"Google 暫時無法使用"},
+    {L"Google is temporarily unavailable (HTTP %d).", L"Google 暫時無法使用 (HTTP %d)。"},
+    {L"Google refused a change", L"Google 拒絕了變更"},
+    {L"Google refused. Press Connect account again to grant the Calendar permission.", L"Google 拒絕。請再次按「連結帳戶」以授予日曆權限。"},
+    {L"Google sign-in expired or was revoked. Connect the account again.", L"Google 登入已過期或被撤銷。請重新連結帳戶。"},
+    {L"Google rejected the credentials", L"Google 拒絕了這些認證"},
+    {L"Check the Client ID and Secret.", L"請檢查用戶端 ID 與密鑰。"},
+    {L"Time's up  (%s)", L"時間到  （%s）"},
+    {L"%d file in the archive could not be read and was skipped.", L"壓縮檔中有 %d 個檔案無法讀取，已略過。"},
+    {L"%d files in the archive could not be read and were skipped.", L"壓縮檔中有 %d 個檔案無法讀取，已略過。"},
+    {L"Only calendars you own can be changed here.", L"只能在此變更你擁有的日曆。"},
+    {L"The primary calendar cannot be deleted.", L"無法刪除主要日曆。"},
+    {L"Enter and save your Client ID and Client Secret first.", L"請先輸入並儲存用戶端 ID 與密鑰。"},
+    {L"Network support is not available.", L"網路支援無法使用。"},
+    {L"Network support could not be started.", L"無法啟動網路支援。"},
+    {L"Could not open a local port for the sign-in.", L"無法為登入開啟本機連接埠。"},
+    {L"Could not listen on a local port for the sign-in.", L"無法在登入用的本機連接埠上接聽。"},
+    {L"Could not read the local port.", L"無法讀取本機連接埠。"},
+    {L"Cancelled.", L"已取消。"},
+    {L"The sign-in timed out. Try connecting again.", L"登入逾時。請重新連結。"},
+    {L"No answer was received from the browser.", L"未收到瀏覽器的回應。"},
+    {L"Could not reach Google to finish the sign-in.", L"無法連線至 Google 以完成登入。"},
+    {L"Google did not accept the credentials", L"Google 不接受這些認證"},
+    {L"Check the Client ID, the Client Secret and that the OAuth client type is \u201CDesktop app\u201D.", L"請檢查用戶端 ID、用戶端密鑰，以及 OAuth 用戶端類型是否為「桌面應用程式」。"},
+    {L"Google Calendar API is not enabled for your Cloud project. Enable it, then connect again (see Help).", L"你的 Cloud 專案未啟用 Google Calendar API。請啟用後重新連結（見說明）。"},
+    {L"Connected %s. Switch to Google Calendar mode to see its events.", L"已連結 %s。切換到 Google 日曆模式以查看活動。"},
+    {L"Connected, but the account could not be identified (HTTP", L"已連結，但無法識別帳戶 (HTTP"},
+
+    // Stopwatch and timer
+    {L"Start the stopwatch, then press the flag to record laps.", L"啟動碼錶，然後按旗標記錄圈數。"},
+    {L"Lap %d", L"第 %d 圈"},
+    {L"+ Save", L"+ 儲存"},
+    {L"Right-click a preset to show its remove button", L"以滑鼠右鍵點選預設可顯示其刪除按鈕"},
+    {L"Running timers", L"執行中的計時器"},
+    {L"Set a time first", L"請先設定時間"},
+    {L"Preset saved", L"預設已儲存"},
+    {L"paused", L"已暫停"},
+    {L"ends", L"結束於"},
+
+    // Alarms
+    {L"No alarms yet. Press + to add one.", L"尚無鬧鐘。按 + 新增一個。"},
+    {L"Edit alarm", L"編輯鬧鐘"},
+    {L"New alarm", L"新增鬧鐘"},
+    {L"No days selected: rings once", L"未選擇日期：響一次"},
+    {L"%d min", L"%d 分鐘"},
+    {L"%d min ", L"%d 分鐘 "},
+    {L"%d h", L"%d 小時"},
+    {L"%d h ", L"%d 小時 "},
+    {L"%d s", L"%d 秒"},
+
+    // Notes
+    {L"No notes yet. Press + to add one.", L"尚無備忘錄。按 + 新增一個。"},
+    {L"No matching notes", L"沒有符合的備忘錄"},
+    {L"Empty note. Tap the pencil to write or paste something.", L"空白備忘錄。點選鉛筆即可書寫或貼上內容。"},
+    {L"%d character", L"%d 個字元"},
+    {L"%d characters", L"%d 個字元"},
+    {L"%d character  \u00B7  saved automatically", L"%d 個字元  \u00B7  自動儲存"},
+    {L"%d characters  \u00B7  saved automatically", L"%d 個字元  \u00B7  自動儲存"},
+    {L"Created", L"建立於"},
+    {L"Nothing to copy", L"沒有可複製的內容"},
+    {L"Note text copied", L"備忘錄內容已複製"},
+    {L"Could not access the clipboard", L"無法存取剪貼簿"},
+    {L"Note exported", L"備忘錄已匯出"},
+    {L"Export note", L"匯出備忘錄"},
+    {L"Import calendar", L"匯入日曆"},
+    {L"Export calendar", L"匯出日曆"},
+    {L"Calendar files (*.zip;*.ics)", L"日曆檔案 (*.zip;*.ics)"},
+    {L"iCalendar (*.ics)", L"iCalendar (*.ics)"},
+    {L"Markdown (*.md)", L"Markdown (*.md)"},
+    {L"WinKlok backup (*.wkbak)", L"WinKlok 備份 (*.wkbak)"},
+
+    // Tasks
+    {L"The task list is full", L"待辦事項清單已滿"},
+    {L"Click again to delete all tasks", L"再點一次以刪除所有待辦事項"},
+    {L"Completed tasks", L"已完成的待辦事項"},
+    {L"No tasks yet. Tap + to add one.", L"尚無待辦事項。點選 + 新增一個。"},
+    {L"No completed tasks.", L"沒有已完成的待辦事項。"},
+    {L"No active tasks.", L"沒有進行中的待辦事項。"},
+
+    // Settings
+    {L"General settings", L"一般設定"},
+    {L"Notification settings", L"通知設定"},
+    {L"Tabs, time format, horizontal position and look", L"索引標籤、時間格式、水平位置與外觀"},
+    {L"Notification icon and panel", L"通知圖示與面板"},
+    {L"Events, calendars, import and Google sync", L"活動、日曆、匯入與 Google 同步"},
+    {L"Sync time now", L"立即同步時間"},
+    {L"Syncing time\u2026", L"正在同步時間\u2026"},
+    {L"About WinKlok", L"關於 WinKlok"},
+    {L"Version", L"版本"},
+    {L"Developer", L"開發者"},
+    {L"License", L"授權條款"},
+    {L"Windhawk Page", L"Windhawk 頁面"},
+    {L"GitHub Repo", L"GitHub 儲存庫"},
+    {L"Report a bug or suggest a feature", L"回報錯誤或建議功能"},
+    {L"A calmer, smarter clock mod for Windows 11 taskbar.", L"更從容、更智慧的 Windows 11 工作列時鐘模組。"},
+
+    // Notification settings
+    {L"Notification panel", L"通知面板"},
+    {L"Notification icon", L"通知圖示"},
+    {L"Off, always shown, or only with notifications", L"關閉、永遠顯示或僅在收到通知時顯示"},
+    {L"When notified", L"收到通知時"},
+    {L"Icon position", L"圖示位置"},
+    {L"Left of the clock", L"時鐘左側"},
+    {L"Right of the clock", L"時鐘右側"},
+    {L"Separate panel", L"獨立面板"},
+    {L"Above WinKlok", L"顯示在 WinKlok 上方"},
+
+    // General settings
+    {L"Taskbar previews", L"工作列預覽"},
+    {L"Stopwatch / timer next to the clock", L"時鐘旁的碼錶/計時器"},
+    {L"Visible tabs", L"可見的索引標籤"},
+    {L"Click to show or hide, drag to reorder", L"點選以顯示或隱藏，拖曳以重新排序"},
+    {L"Time format", L"時間格式"},
+    {L"12-hour", L"12 小時制"},
+    {L"24-hour", L"24 小時制"},
+    {L"Clock with seconds", L"顯示秒數的時鐘"},
+    {L"At the top of the Calendar page", L"在日曆頁面頂端"},
+    {L"Panel material", L"面板材質"},
+    {L"Acrylic blur", L"壓克力模糊"},
+    {L"Simple", L"簡約"},
+    {L"Panel horizontal position", L"面板水平位置"},
+    {L"Slide along the screen. Right is the default.", L"沿螢幕滑動。預設為右側。"},
+    {L"Right edge", L"右邊緣"},
+    {L"Left edge", L"左邊緣"},
+    {L"%d px from right", L"距右側 %d 像素"},
+    {L"Preview layout", L"預覽版面"},
+    {L"Side by side", L"並排"},
+    {L"Stacked (compact)", L"堆疊（精簡）"},
+    {L"Default timer sound", L"預設計時器音效"},
+    {L"Default alarm sound", L"預設鬧鐘音效"},
+    {L"Backup", L"備份"},
+    {L"Notes, tasks, alarms, presets, local calendars", L"備忘錄、待辦事項、鬧鐘、預設、本機日曆"},
+    {L"Export\u2026", L"匯出\u2026"},
+    {L"Restore\u2026", L"還原\u2026"},
+    {L"Language", L"語言"},
+    {L"Follow Windows", L"跟隨系統"},
+
+    // Backup and restore
+    {L"Backup saved", L"備份已儲存"},
+    {L"Could not write the file", L"無法寫入檔案"},
+    {L"Export WinKlok data", L"匯出 WinKlok 資料"},
+    {L"Restore WinKlok data", L"還原 WinKlok 資料"},
+    {L"This is not a WinKlok backup", L"這不是 WinKlok 備份"},
+    {L"Replace your notes, tasks, alarms, timer presets and local calendars with this backup?", L"要用此備份取代你的備忘錄、待辦事項、鬧鐘、計時器預設與本機日曆嗎？"},
+    {L"The calendars in this backup could not be read", L"無法讀取此備份中的日曆"},
+    {L"Backup restored", L"備份已還原"},
+    {L"WinKlok backup", L"WinKlok 備份"},
+    {L"All files", L"所有檔案"},
+
+    // Time sync
+    {L"Time synced", L"時間已同步"},
+    {L"Time sync was cancelled", L"時間同步已取消"},
+    {L"Time sync failed", L"時間同步失敗"},
+
+    // Notification panel
+    {L"Notifications", L"通知"},
+    {L"Clear all", L"全部清除"},
+    {L"Can\u2019t read Windows notifications", L"無法讀取 Windows 通知"},
+    {L"WinKlok couldn\u2019t open the notification list on this PC.", L"WinKlok 無法在此電腦上開啟通知清單。"},
+    {L"Open Windows notifications", L"開啟 Windows 通知"},
+    {L"No new notifications", L"沒有新通知"},
+    {L"Do not disturb is on", L"勿擾模式已開啟"},
+    {L"Priority apps only; the rest arrive here silently", L"僅限優先應用程式；其餘通知會在此靜默顯示"},
+    {L"Show less", L"顯示較少"},
+    {L"Show %d more notification", L"再顯示 %d 則通知"},
+    {L"Show %d more notifications", L"再顯示 %d 則通知"},
+    {L"Notification", L"通知"},
+    {L"SW :", L"碼錶 :"},
+    {L"TI :", L"計時 :"},
+
+    // Alert windows
+    {L"Alarm  \u2022  ", L"鬧鐘  \u2022  "},
+    {L"Timer ended  \u2022  ", L"計時器結束  \u2022  "},
+    {L"While you were away", L"你離開期間"},
+    {L"You missed 1 alarm or timer", L"你錯過了 1 個鬧鐘或計時器"},
+    {L"You missed %d alarms and timers", L"你錯過了 %d 個鬧鐘與計時器"},
+    {L"Timer ended", L"計時器結束"},
+    {L"%d times", L"%d 次"},
+    {L"Snooze %d min", L"%d 分鐘後提醒"},
+    {L"+1 min", L"+1 分鐘"},
+    {L"+5 min", L"+5 分鐘"},
+
+    // Edit placeholders
+    {L"Timer name (optional)", L"計時器名稱（選填）"},
+    {L"Alarm name (optional)", L"鬧鐘名稱（選填）"},
+    {L"Add title", L"新增標題"},
+    {L"Add location", L"新增位置"},
+    {L"Calendar name", L"日曆名稱"},
+    {L"New calendar name", L"新日曆名稱"},
+    {L"iCalendar link (https://\u2026)", L"iCalendar 連結 (https://\u2026)"},
+    {L"Client ID", L"用戶端 ID"},
+    {L"Client Secret (stored encrypted)", L"用戶端密鑰（加密儲存）"},
+    {L"Client ID saved. Type to replace", L"用戶端 ID 已儲存。輸入以取代"},
+    {L"Secret saved (encrypted). Type to replace", L"密鑰已儲存（加密）。輸入以取代"},
+
+    // Date patterns (used with the matching Windows locale)
+    {L"dddd, MMMM d", L"M月d日 dddd"},
+    {L"MMMM yyyy", L"yyyy年M月"},
+    {L"ddd, MMM d", L"M月d日 ddd"},
+    {L"ddd, MMM d, yyyy", L"yyyy年M月d日 ddd"},
+    {L"MMM d", L"M月d日"},
+    {L"MMM d, yyyy", L"yyyy年M月d日"},
+
+    // Menu separators and counters that are built from fragments
+    {L"+%d more", L"+%d 項"},
+    {L"+ %d more", L"+ %d 項"},
+    {L" %d more", L" 另外 %d 項"},
+};
+
+namespace i18n
+{
+    struct Pack
+    {
+        std::wstring code;   // "zh-CN"; empty only for the "follow Windows" entry
+        std::wstring name;   // native name shown in Settings
+        std::vector<std::pair<std::wstring, std::wstring>> entries;
+    };
+
+    struct Dict
+    {
+        // Sorted by the English key, so lookups never allocate.
+        std::vector<std::pair<std::wstring, std::wstring>> rows;
+    };
+
+    static std::vector<Pack> g_packs;
+    static std::wstring g_selected; // empty = follow the Windows UI language
+    static std::atomic<Dict *> g_dict{nullptr};
+    static std::vector<std::unique_ptr<Dict>> g_alive; // old dictionaries stay valid for concurrent readers
+    static std::mutex g_mu;
+    static bool g_inited = false;
+    static std::atomic<const wchar_t *> g_locale{nullptr};
+
+    static std::wstring TrimW(std::wstring s)
+    {
+        size_t a = 0, b = s.size();
+        while (a < b && iswspace(s[a]))
+            ++a;
+        while (b > a && iswspace(s[b - 1]))
+            --b;
+        return s.substr(a, b - a);
+    }
+
+    static std::wstring LowerW(std::wstring s)
+    {
+        for (wchar_t &c : s)
+            c = (wchar_t)towlower(c);
+        return s;
+    }
+
+    static std::wstring Utf8ToWide(const std::string &s)
+    {
+        if (s.empty())
+            return std::wstring();
+        UINT cp = CP_UTF8;
+        DWORD flags = MB_ERR_INVALID_CHARS;
+        int n = MultiByteToWideChar(cp, flags, s.data(), (int)s.size(), nullptr, 0);
+        if (n <= 0)
+        {
+            cp = CP_ACP; // not valid UTF-8: accept a legacy-encoded file rather than dropping it
+            flags = 0;
+            n = MultiByteToWideChar(cp, flags, s.data(), (int)s.size(), nullptr, 0);
+        }
+        if (n <= 0)
+            return std::wstring();
+        std::wstring out((size_t)n, L'\0');
+        MultiByteToWideChar(cp, flags, s.data(), (int)s.size(), out.data(), n);
+        return out;
+    }
+
+    static std::string ReadAllBytes(const std::wstring &path)
+    {
+        std::string out;
+        HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                               nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h == INVALID_HANDLE_VALUE)
+            return out;
+        LARGE_INTEGER sz{};
+        if (GetFileSizeEx(h, &sz) && sz.QuadPart > 0 && sz.QuadPart <= (1 << 20))
+        {
+            out.resize((size_t)sz.QuadPart);
+            size_t got = 0;
+            while (got < out.size())
+            {
+                DWORD n = 0;
+                if (!ReadFile(h, out.data() + got, (DWORD)(out.size() - got), &n, nullptr) || n == 0)
+                {
+                    out.clear();
+                    break;
+                }
+                got += n;
+            }
+        }
+        CloseHandle(h);
+        return out;
+    }
+
+    static std::wstring DetectCode()
+    {
+        const LANGID id = GetUserDefaultUILanguage();
+        if (PRIMARYLANGID(id) == LANG_CHINESE)
+        {
+            switch (SUBLANGID(id))
+            {
+            case SUBLANG_CHINESE_TRADITIONAL:
+            case SUBLANG_CHINESE_HONGKONG:
+            case SUBLANG_CHINESE_MACAU:
+                return L"zh-TW";
+            default:
+                return L"zh-CN";
+            }
+        }
+        return L"en";
+    }
+
+    static int FindPackLocked(const std::wstring &code)
+    {
+        for (size_t i = 1; i < g_packs.size(); ++i)
+            if (_wcsicmp(g_packs[i].code.c_str(), code.c_str()) == 0)
+                return (int)i;
+        return -1;
+    }
+
+    static bool LoadPackFile(const std::wstring &path, Pack &out)
+    {
+        std::string raw = ReadAllBytes(path);
+        if (raw.size() >= 3 && (unsigned char)raw[0] == 0xEF && (unsigned char)raw[1] == 0xBB &&
+            (unsigned char)raw[2] == 0xBF)
+            raw.erase(0, 3);
+        std::wstring text = Utf8ToWide(raw);
+        if (text.empty())
+            return false;
+        size_t pos = 0;
+        while (pos <= text.size())
+        {
+            size_t e = text.find(L'\n', pos);
+            std::wstring line = text.substr(pos, e == std::wstring::npos ? std::wstring::npos : e - pos);
+            pos = (e == std::wstring::npos) ? text.size() + 1 : e + 1;
+            if (!line.empty() && line.back() == L'\r')
+                line.pop_back();
+            if (line.empty() || line[0] == L'#')
+                continue;
+            const std::wstring low = LowerW(TrimW(line));
+            if (low.compare(0, 5, L"code=") == 0 || low.compare(0, 5, L"code:") == 0)
+            {
+                out.code = TrimW(line.substr(5));
+                continue;
+            }
+            if (low.compare(0, 5, L"name=") == 0 || low.compare(0, 5, L"name:") == 0)
+            {
+                out.name = TrimW(line.substr(5));
+                continue;
+            }
+            size_t sep = line.find(L'\t');
+            size_t skip = 1;
+            if (sep == std::wstring::npos)
+            {
+                sep = line.find(L" => ");
+                skip = 4;
+            }
+            if (sep == std::wstring::npos)
+            {
+                sep = line.find(L'='); // convenient for simple keys; tab is preferred
+                skip = 1;
+            }
+            if (sep == std::wstring::npos)
+                continue;
+            out.entries.emplace_back(TrimW(line.substr(0, sep)), line.substr(sep + skip));
+        }
+        return !out.code.empty() && !out.entries.empty();
+    }
+
+    static void LoadExternalPacksLocked()
+    {
+        wchar_t base[MAX_PATH] = {};
+        const DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", base, ARRAYSIZE(base));
+        if (!n || n >= ARRAYSIZE(base))
+            return;
+        const std::wstring root = std::wstring(base) + L"\\WinKlok";
+        const std::wstring dir = root + L"\\translations";
+        CreateDirectoryW(root.c_str(), nullptr);
+        CreateDirectoryW(dir.c_str(), nullptr);
+
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = FindFirstFileW((dir + L"\\*.wklang").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE)
+            return;
+        do
+        {
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                continue;
+            Pack p;
+            if (!LoadPackFile(dir + L"\\" + fd.cFileName, p))
+                continue;
+            if (p.name.empty())
+                p.name = p.code;
+            if (FindPackLocked(p.code) >= 0)
+                continue; // built-in languages win; rename the file's code to override
+            g_packs.push_back(std::move(p));
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+
+    static void AddBuiltinLocked(const wchar_t *code, const wchar_t *name, const WkLangEntry *table, size_t count)
+    {
+        Pack p;
+        p.code = code;
+        p.name = name;
+        p.entries.reserve(count);
+        for (size_t i = 0; i < count; ++i)
+            p.entries.emplace_back(table[i].en, table[i].text);
+        g_packs.push_back(std::move(p));
+    }
+
+    static std::wstring EffectiveCodeLocked()
+    {
+        std::wstring code = g_selected.empty() ? DetectCode() : g_selected;
+        if (FindPackLocked(code) < 0)
+            code = L"en";
+        return code;
+    }
+
+    static void RebuildLocked()
+    {
+        const std::wstring code = EffectiveCodeLocked();
+        const int idx = FindPackLocked(code);
+        auto d = std::make_unique<Dict>();
+        if (idx > 0)
+        {
+            d->rows = g_packs[(size_t)idx].entries;
+            std::sort(d->rows.begin(), d->rows.end(),
+                      [](const std::pair<std::wstring, std::wstring> &a,
+                         const std::pair<std::wstring, std::wstring> &b)
+                      { return a.first < b.first; });
+            d->rows.erase(std::unique(d->rows.begin(), d->rows.end(),
+                                      [](const std::pair<std::wstring, std::wstring> &a,
+                                         const std::pair<std::wstring, std::wstring> &b)
+                                      { return a.first == b.first; }),
+                          d->rows.end());
+        }
+        g_alive.push_back(std::move(d));
+        g_dict.store(g_alive.back().get(), std::memory_order_release);
+        g_locale.store(code == L"zh-CN"   ? L"zh-CN"
+                       : code == L"zh-TW" ? L"zh-TW"
+                                          : L"en-US",
+                       std::memory_order_release);
+    }
+
+    static void Init()
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_inited)
+            return;
+        g_packs.clear();
+        Pack autoPack; // index 0: follow Windows
+        g_packs.push_back(std::move(autoPack));
+        AddBuiltinLocked(L"en", L"English", nullptr, 0);
+        AddBuiltinLocked(L"zh-CN", L"简体中文", kLangZhCN, ARRAYSIZE(kLangZhCN));
+        AddBuiltinLocked(L"zh-TW", L"繁體中文", kLangZhTW, ARRAYSIZE(kLangZhTW));
+        LoadExternalPacksLocked();
+        g_inited = true;
+        RebuildLocked();
+    }
+
+    // English source text in, current-language text out. Unknown text is returned unchanged.
+    static const wchar_t *Tr(const wchar_t *s)
+    {
+        if (!s || !*s)
+            return s;
+        Dict *d = g_dict.load(std::memory_order_acquire);
+        if (!d || d->rows.empty())
+            return s;
+        const std::wstring_view key(s);
+        auto it = std::lower_bound(d->rows.begin(), d->rows.end(), key,
+                                   [](const std::pair<std::wstring, std::wstring> &a, std::wstring_view b)
+                                   { return std::wstring_view(a.first) < b; });
+        if (it != d->rows.end() && it->first == s)
+            return it->second.c_str();
+        return s;
+    }
+
+    static std::wstring Tr(const std::wstring &s)
+    {
+        const wchar_t *p = Tr(s.c_str());
+        return p == s.c_str() ? s : std::wstring(p);
+    }
+
+    // %s + %d substitution, after translating the template (sync summaries).
+    static std::wstring FmtSI(const wchar_t *en, const std::wstring &value, int n)
+    {
+        const wchar_t *f = Tr(en);
+        wchar_t buf[384];
+        _snwprintf(buf, 384, f, value.c_str(), n);
+        buf[383] = 0;
+        return buf;
+    }
+
+    // One %s substitution, after translating the template (for messages that carry a name
+    // or an error detail from Windows/Google).
+    static std::wstring FmtS(const wchar_t *en, const std::wstring &value)
+    {
+        const wchar_t *f = Tr(en);
+        std::wstring out;
+        for (const wchar_t *p = f; p && *p; ++p)
+        {
+            if (p[0] == L'%' && p[1] == L's')
+            {
+                out += value;
+                ++p;
+            }
+            else
+                out.push_back(*p);
+        }
+        return out;
+    }
+
+    static const wchar_t *LocaleName()
+    {
+        return g_locale.load(std::memory_order_acquire);
+    }
+
+    static int PackCount()
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        return (int)g_packs.size();
+    }
+
+    static int CurrentPackIndex()
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (g_selected.empty())
+            return 0;
+        const int i = FindPackLocked(g_selected);
+        return i < 0 ? 0 : i;
+    }
+
+    static std::wstring CurrentCode()
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        return g_selected;
+    }
+
+    static std::wstring PackName(int i)
+    {
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            if (i > 0 && i < (int)g_packs.size())
+                return g_packs[(size_t)i].name;
+        }
+        return Tr(L"Follow Windows");
+    }
+
+    // 0 = follow Windows; 1 = English; the rest are the built-in and .wklang packs.
+    static void SetLanguageByIndex(int i)
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (i <= 0)
+            g_selected.clear();
+        else if (i < (int)g_packs.size())
+            g_selected = g_packs[(size_t)i].code;
+        else
+            return;
+        RebuildLocked();
+    }
+
+    static void SetLanguageCode(const std::wstring &code)
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        g_selected = code;
+        if (!g_selected.empty() && FindPackLocked(g_selected) < 0)
+            g_selected.clear();
+        RebuildLocked();
+    }
+
+    // Called from the Language row in Settings.
+    static void CycleLanguage(int dir)
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        int n = (int)g_packs.size();
+        if (n <= 0)
+            return;
+        int cur = g_selected.empty() ? 0 : FindPackLocked(g_selected);
+        if (cur < 0)
+            cur = 0;
+        cur = (cur + (dir < 0 ? n - 1 : 1)) % n;
+        g_selected = cur == 0 ? std::wstring() : g_packs[(size_t)cur].code;
+        RebuildLocked();
+    }
+}
 
 static std::atomic<bool> g_shuttingDown{false}; // mod is being unloaded
 
@@ -311,6 +1586,11 @@ namespace td
             alarmSnooze = std::min(60, std::max(1, Wh_GetIntValue(L"alarmSnooze", 10)));
             notifMode = std::min(1, std::max(0, Wh_GetIntValue(L"notifMode", 0)));
             tabMask = (Wh_GetIntValue(L"tabMask", kAllTabsMask) & kAllTabsMask) | (1 << kSettingsTab);
+            {
+                wchar_t lang[64] = {};
+                Wh_GetStringValue(L"language", lang, ARRAYSIZE(lang));
+                i18n::SetLanguageCode(lang);
+            }
             sys24 = SystemUses24h();
         }
         void Save()
@@ -330,6 +1610,8 @@ namespace td
             Wh_SetIntValue(L"alarmSnooze", alarmSnooze);
             Wh_SetIntValue(L"notifMode", notifMode);
             Wh_SetIntValue(L"tabMask", tabMask);
+            const std::wstring lang = i18n::CurrentCode();
+            Wh_SetStringValue(L"language", lang.c_str());
         }
     };
     static Settings g_set;
@@ -593,8 +1875,11 @@ namespace td
     // ---- formatting -------------------------------------------------------------
     static std::wstring Fmt(const wchar_t *f, int a = 0, int b = 0, int c = 0, int d = 0)
     {
+        // Format templates can be translated as a whole ("%d events" -> "%d 个事件"), so word
+        // order stays in the language table instead of the code.
+        const wchar_t *t = i18n::Tr(f);
         wchar_t buf[48];
-        _snwprintf(buf, 48, f, a, b, c, d);
+        _snwprintf(buf, 48, t && *t ? t : f, a, b, c, d);
         buf[47] = 0;
         return buf;
     }
@@ -648,7 +1933,7 @@ namespace td
         st.wHour = (WORD)hh;
         st.wMinute = (WORD)mm;
         wchar_t b[48] = {};
-        if (!GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &st, g_set.Use24() ? L"HH:mm" : L"h:mm tt", b, 48))
+        if (!GetTimeFormatEx(i18n::LocaleName(), 0, &st, g_set.Use24() ? L"HH:mm" : L"h:mm tt", b, 48))
             return Fmt(L"%02d:%02d", hh, mm);
         return b;
     }
@@ -657,7 +1942,7 @@ namespace td
     static std::wstring FmtTimeSec(const SYSTEMTIME &t)
     {
         wchar_t b[48] = {};
-        if (!GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &t, g_set.Use24() ? L"HH:mm:ss" : L"h:mm:ss tt", b, 48))
+        if (!GetTimeFormatEx(i18n::LocaleName(), 0, &t, g_set.Use24() ? L"HH:mm:ss" : L"h:mm:ss tt", b, 48))
             return Fmt(L"%02d:%02d:%02d", t.wHour, t.wMinute, t.wSecond);
         return b;
     }
@@ -1216,7 +2501,7 @@ namespace td
                     e.id = t.id;
                     e.title = t.name.empty() ? L"Timer" : t.name;
                     e.name = t.name;
-                    e.sub = L"Time's up  (" + FmtDuration(t.totalMs) + L")";
+                    e.sub = i18n::FmtS(L"Time's up  (%s)", FmtDuration(t.totalMs));
                     e.sound = g_set.timerSound.load();
                     ev.push_back(e);
                     timers.erase(timers.begin() + i);
@@ -1412,6 +2697,7 @@ namespace tb
         wuxc::TextBlock bellRGlyph{nullptr};
         wuxc::TextBlock swLabel{nullptr}, swTime{nullptr}, swGlyph{nullptr}, tmLabel{nullptr}, tmTime{nullptr}, tmGlyph{nullptr};
         wuxc::TextBlock swCTime{nullptr}, swCGlyph{nullptr}, tmCTime{nullptr}, tmCGlyph{nullptr};
+        wuxc::TextBlock swTag{nullptr}, tmTag{nullptr}; // compact "SW :" / "TI :" labels
         std::vector<wuxc::TextBlock> allText;
         std::vector<std::function<void()>> revokers;
         std::vector<std::pair<wux::FrameworkElement, wux::Thickness>> shifted;
@@ -1449,6 +2735,8 @@ namespace tb
             swCGlyph = nullptr;
             tmCTime = nullptr;
             tmCGlyph = nullptr;
+            swTag = nullptr;
+            tmTag = nullptr;
             allText.clear();
             grid = nullptr;
             injected = false;
@@ -2095,6 +3383,10 @@ namespace tb
             en.swCGlyph = tb(L"WinklokSwCompactGlyph");
             en.tmCTime = tb(L"WinklokTmCompactTime");
             en.tmCGlyph = tb(L"WinklokTmCompactGlyph");
+            en.swTag = tb(L"WinklokSwTag");
+            en.tmTag = tb(L"WinklokTmTag");
+            en.swLabel.Text(i18n::Tr(L"Stopwatch"));
+            en.tmLabel.Text(i18n::Tr(L"Timer"));
             en.allText.clear();
             for (const wchar_t *n : {L"WinklokSwLabel", L"WinklokSwTime", L"WinklokSwGlyph", L"WinklokSwResetGlyph",
                                      L"WinklokTmLabel", L"WinklokTmTime", L"WinklokTmGlyph", L"WinklokTmCancelGlyph",
@@ -2229,7 +3521,10 @@ namespace tb
                 setT(en.swCTime, p.swText);
                 setT(en.tmTime, p.tmText);
                 setT(en.tmCTime, p.tmText);
-                setT(en.tmLabel, p.tmName.empty() ? std::wstring(L"Timer") : p.tmName);
+                setT(en.swLabel, std::wstring(i18n::Tr(L"Stopwatch")));
+                setT(en.tmLabel, p.tmName.empty() ? std::wstring(i18n::Tr(L"Timer")) : p.tmName);
+                setT(en.swTag, std::wstring(i18n::Tr(L"SW :")));
+                setT(en.tmTag, std::wstring(i18n::Tr(L"TI :")));
                 const wchar_t *swG = p.swRun ? L"\uE769" : L"\uE768";
                 const wchar_t *tmG = p.tmRun ? L"\uE769" : L"\uE768";
                 en.swGlyph.Text(swG);
@@ -3200,7 +4495,10 @@ namespace ui
     static std::wstring DateStr(const SYSTEMTIME &st, const wchar_t *fmt)
     {
         wchar_t b[96] = {};
-        if (!GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &st, fmt, b, 96, nullptr))
+        // Date patterns live in the language tables too (for example "MMMM yyyy" -> "yyyy年M月"),
+        // and the locale follows the UI language so month and weekday names match it.
+        const wchar_t *f = i18n::Tr(fmt);
+        if (!GetDateFormatEx(i18n::LocaleName(), 0, &st, f && *f ? f : fmt, b, 96, nullptr))
             b[0] = 0;
         return b;
     }
@@ -3331,7 +4629,7 @@ namespace ui
 
         wchar_t timeText[64] = {};
         const wchar_t *timeFormat = td::g_set.Use24() ? L"HH:mm" : L"h:mm tt";
-        if (!GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &target, timeFormat,
+        if (!GetTimeFormatEx(i18n::LocaleName(), 0, &target, timeFormat,
                              timeText, ARRAYSIZE(timeText)))
             wcscpy_s(timeText, ARRAYSIZE(timeText), td::FmtTimeOfDay(target.wHour, target.wMinute).c_str());
 
@@ -3339,11 +4637,11 @@ namespace ui
                                    td::DaysFromCivil(localNow.wYear, localNow.wMonth, localNow.wDay);
         std::wstring dayLabel;
         if (dayDelta == 0)
-            dayLabel = L"Today";
+            dayLabel = i18n::Tr(L"Today");
         else if (dayDelta == 1)
-            dayLabel = L"Tomorrow";
+            dayLabel = i18n::Tr(L"Tomorrow");
         else if (dayDelta == -1)
-            dayLabel = L"Yesterday";
+            dayLabel = i18n::Tr(L"Yesterday");
         else
             dayLabel = DateStr(target, L"ddd, MMM d");
 
@@ -3696,14 +4994,17 @@ namespace ui
     static IDWriteTextFormat *GetFormat(float size, int weight, int halign, int valign, bool icon, bool wrap = false)
     {
         wchar_t key[64];
-        _snwprintf(key, 64, L"%d|%d|%d|%d|%d|%d", (int)(size * 10), weight, halign, valign, icon ? 1 : 0, wrap ? 1 : 0);
+        const wchar_t *locale = i18n::LocaleName();
+        _snwprintf(key, 64, L"%d|%d|%d|%d|%d|%d|%s", (int)(size * 10), weight, halign, valign, icon ? 1 : 0, wrap ? 1 : 0,
+                   locale ? locale : L"en-us");
         key[63] = 0;
         auto it = g_fmt.find(key);
         if (it != g_fmt.end())
             return it->second;
         IDWriteTextFormat *f = nullptr;
         HRESULT hr = g_dw->CreateTextFormat((icon ? g_iconFont : g_uiFont).c_str(), nullptr, (DWRITE_FONT_WEIGHT)weight,
-                                            DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, L"en-us", &f);
+                                            DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size,
+                                            locale ? locale : L"en-us", &f);
         if (FAILED(hr) || !f)
             return nullptr;
         f->SetTextAlignment(halign == 0   ? DWRITE_TEXT_ALIGNMENT_LEADING
@@ -4154,11 +5455,16 @@ namespace ui
         {
             if (s.empty())
                 return;
+            // Every label is funnelled through here (including Btn/Chip/SettingRow), so the whole
+            // panel follows the selected language without touching hundreds of call sites.
+            const wchar_t *shown = i18n::Tr(s.c_str());
+            if (!shown || !*shown)
+                return;
             IDWriteTextFormat *f = GetFormat(size, weight, halign, valign, icon, wrap);
             if (!f)
                 return;
             Color(c);
-            rt->DrawText(s.c_str(), (UINT32)s.size(), f, &r, br, D2D1_DRAW_TEXT_OPTIONS_CLIP, DWRITE_MEASURING_MODE_NATURAL);
+            rt->DrawText(shown, (UINT32)wcslen(shown), f, &r, br, D2D1_DRAW_TEXT_OPTIONS_CLIP, DWRITE_MEASURING_MODE_NATURAL);
         }
         void AddHit(D2D1_RECT_F r, int id, int param = 0) { hits.push_back({r, id, param}); }
         bool IsHover(int id, int param = 0) const { return hoverId == id && hoverParam == param; }
@@ -5167,7 +6473,7 @@ namespace ui
             FontInfo fi;
             const std::wstring &fam = st.fam == F_MONO ? g_monoFont : st.fam == F_MATH ? g_mathFont
                                                                                        : g_uiFont;
-            if (g_dw && SUCCEEDED(g_dw->CreateTextFormat(fam.c_str(), nullptr, (DWRITE_FONT_WEIGHT)st.weight, st.italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, st.size, L"en-us", &fi.fmt)) && fi.fmt)
+            if (g_dw && SUCCEEDED(g_dw->CreateTextFormat(fam.c_str(), nullptr, (DWRITE_FONT_WEIGHT)st.weight, st.italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, st.size, i18n::LocaleName() ? i18n::LocaleName() : L"en-us", &fi.fmt)) && fi.fmt)
             {
                 fi.fmt->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
                 IDWriteTextLayout *tl = nullptr;
@@ -11288,18 +12594,41 @@ namespace cal
                 SetCurrentDirectoryW(dir.c_str());
         }
     };
+    // Win32 filters are description\0pattern\0...\0\0; translate only the descriptions.
+    static std::wstring TranslateFilter(const wchar_t *filter)
+    {
+        std::wstring out;
+        const wchar_t *p = filter;
+        while (p && *p)
+        {
+            const std::wstring desc(p);
+            out += i18n::Tr(desc.c_str());
+            out.push_back(L'\0');
+            p += desc.size() + 1;
+            if (!*p)
+                break;
+            const std::wstring pattern(p);
+            out += pattern;
+            out.push_back(L'\0');
+            p += pattern.size() + 1;
+        }
+        out.push_back(L'\0');
+        return out;
+    }
     static bool PickOpenFile(HWND owner, std::wstring &path, const wchar_t *filter = L"Calendar files (*.zip;*.ics)\0*.zip;*.ics\0All files\0*.*\0", const wchar_t *title = L"Import calendar")
     {
         ModalGuard g;
         KeepCwd cwd;
         wchar_t buf[MAX_PATH * 2] = {};
+        const std::wstring translatedFilter = TranslateFilter(filter);
+        const std::wstring translatedTitle = i18n::Tr(title);
         OPENFILENAMEW o{};
         o.lStructSize = sizeof(o);
         o.hwndOwner = owner;
-        o.lpstrFilter = filter;
+        o.lpstrFilter = translatedFilter.c_str();
         o.lpstrFile = buf;
         o.nMaxFile = MAX_PATH * 2;
-        o.lpstrTitle = title;
+        o.lpstrTitle = translatedTitle.c_str();
         o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_EXPLORER;
         if (!GetOpenFileNameW(&o))
             return false;
@@ -11313,14 +12642,16 @@ namespace cal
         KeepCwd cwd;
         wchar_t buf[MAX_PATH * 2] = {};
         wcsncpy(buf, suggested.c_str(), MAX_PATH - 1);
+        const std::wstring translatedFilter = TranslateFilter(filter);
+        const std::wstring translatedTitle = i18n::Tr(title);
         OPENFILENAMEW o{};
         o.lStructSize = sizeof(o);
         o.hwndOwner = owner;
-        o.lpstrFilter = filter;
+        o.lpstrFilter = translatedFilter.c_str();
         o.lpstrFile = buf;
         o.nMaxFile = MAX_PATH * 2;
         o.lpstrDefExt = ext;
-        o.lpstrTitle = title;
+        o.lpstrTitle = translatedTitle.c_str();
         o.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_EXPLORER;
         if (!GetSaveFileNameW(&o))
             return false;
@@ -11958,7 +13289,7 @@ namespace cal
         else
             parseOne(bytes, nameHint);
         if (items.empty())
-            return badEntries ? L"No calendar data was found. The file is not a valid iCalendar (.ics) or Google Takeout file." : L"No .ics calendar was found in this file.";
+            return i18n::Tr(badEntries ? L"No calendar data was found. The file is not a valid iCalendar (.ics) or Google Takeout file." : L"No .ics calendar was found in this file.");
         std::wstring out;
         {
             std::lock_guard<std::recursive_mutex> l(g_mu);
@@ -11968,40 +13299,44 @@ namespace cal
                 const MergeReport m = MergeImport(g_local, it.r, kind, url, it.name, now);
                 if (!out.empty())
                     out += L"\n";
-                out += (m.createdCalendar ? L"New calendar \u201C" : L"Updated \u201C") + m.calName + L"\u201D: " + std::to_wstring(m.added) + L" new";
+                out += i18n::FmtSI(m.createdCalendar ? L"New calendar \u201C%s\u201D: %d new" : L"Updated \u201C%s\u201D: %d new", m.calName, m.added);
                 if (m.updated)
-                    out += L", " + std::to_wstring(m.updated) + L" updated";
+                    out += td::Fmt(L", %d updated", m.updated);
                 if (m.unchanged)
-                    out += L", " + std::to_wstring(m.unchanged) + L" unchanged";
+                    out += td::Fmt(L", %d unchanged", m.unchanged);
                 if (m.keptEdited)
-                    out += L", " + std::to_wstring(m.keptEdited) + L" edited here (kept)";
+                    out += td::Fmt(L", %d edited here (kept)", m.keptEdited);
                 if (m.removed)
-                    out += L", " + std::to_wstring(m.removed) + L" removed (deleted at the source)";
+                    out += td::Fmt(L", %d removed (deleted at the source)", m.removed);
                 if (m.skipped)
-                    out += L", " + std::to_wstring(m.skipped) + L" skipped (unreadable)";
+                    out += td::Fmt(L", %d skipped (unreadable)", m.skipped);
                 out += L".";
                 if (m.removalSkipped && !m.createdCalendar)
-                    out += L" Nothing was removed because the source was incomplete or empty.";
+                    out += std::wstring(L" ") + i18n::Tr(L"Nothing was removed because the source was incomplete or empty.");
                 if (it.r.unknownTz)
-                    out += L" " + Plural(it.r.unknownTz, L"event", L"events") + L" with an unknown time zone use local time.";
+                    out += L" " + td::Fmt(it.r.unknownTz == 1 ? L"%d event with an unknown time zone uses local time."
+                                                              : L"%d events with an unknown time zone use local time.",
+                                          it.r.unknownTz);
             }
             EnsureDefault(g_local);
             if (!SaveLocal())
-                out += L"\nWarning: the changes could not be saved to disk.";
+                out += i18n::Tr(L"\nWarning: the changes could not be saved to disk.");
             ++g_version;
         }
         if (badEntries)
-            out += L"\n" + Plural(badEntries, L"file", L"files") + L" in the archive could not be read and " + (badEntries == 1 ? L"was" : L"were") + L" skipped.";
+            out += L"\n" + td::Fmt(badEntries == 1 ? L"%d file in the archive could not be read and was skipped."
+                                                : L"%d files in the archive could not be read and were skipped.",
+                               badEntries);
         return out;
     }
 
     static void ImportFileAsync(const std::wstring &path)
     {
-        if (!StartJob(L"Importing\u2026", [path]()
+        if (!StartJob(i18n::Tr(L"Importing\u2026"), [path]()
                       {
             std::string data;
             if (!ReadFileAll(path, data))
-                SetMsg(L"The file could not be opened or is too large.");
+                SetMsg(i18n::Tr(L"The file could not be opened or is too large."));
             else
                 SetMsg(ImportBytes(data, BaseNoExt(path), L"")); }))
             SetMsg(L"Another task is still running. Try again in a moment.");
@@ -12021,9 +13356,11 @@ namespace cal
             return L"Only https:// links are supported. Nothing was changed.";
         const HttpResp r = Http(L"GET", url, std::string(), L"Accept: text/calendar, application/zip, */*\r\n");
         if (r.status == 0)
-            return L"The address could not be reached (" + FromUtf8(r.err) + L"). Nothing was changed.";
+            return std::wstring(i18n::Tr(L"The address could not be reached")) + L" (" + FromUtf8(r.err) + L"). " +
+               i18n::Tr(L"Nothing was changed.");
         if (r.status != 200)
-            return L"The server answered with an error (HTTP " + std::to_wstring(r.status) + L"). Check that the link is correct and public. Nothing was changed.";
+            return std::wstring(i18n::Tr(L"The server answered with an error (HTTP")) + L" " + std::to_wstring(r.status) + L"). " +
+               i18n::Tr(L"Check that the link is correct and public.") + L" " + i18n::Tr(L"Nothing was changed.");
         std::wstring nm = url;
         const size_t q = nm.find(L'?');
         if (q != std::wstring::npos)
@@ -12035,10 +13372,10 @@ namespace cal
         const std::wstring url = NormalizeUrl(url0);
         if (url.size() < 9 || !EqNoCaseW(url.substr(0, 8), L"https://"))
         {
-            SetMsg(L"Enter a full link that starts with https:// (or webcal://).");
+            SetMsg(i18n::Tr(L"Enter a full link that starts with https:// (or webcal://)."));
             return;
         }
-        if (!StartJob(L"Downloading\u2026", [url]()
+        if (!StartJob(i18n::Tr(L"Downloading\u2026"), [url]()
                       { SetMsg(FetchAndImport(url)); }))
             SetMsg(L"Another task is still running. Try again in a moment.");
     }
@@ -12052,10 +13389,10 @@ namespace cal
         }
         if (url.empty())
         {
-            SetMsg(L"This calendar was not imported from a link.");
+            SetMsg(i18n::Tr(L"This calendar was not imported from a link."));
             return;
         }
-        if (!StartJob(L"Refreshing\u2026", [url]()
+        if (!StartJob(i18n::Tr(L"Refreshing\u2026"), [url]()
                       { SetMsg(FetchAndImport(url)); }))
             SetMsg(L"Another task is still running. Try again in a moment.");
     }
@@ -12090,7 +13427,7 @@ namespace cal
         }
         if (!WriteFileAtomic(path, data, false))
             return L"The file could not be written. Choose another location.";
-        return L"Exported " + Plural(n, L"event", L"events") + L".";
+        return td::Fmt(n == 1 ? L"Exported %d event." : L"Exported %d events.", (int)n);
     }
 
     // ============================ Google Calendar ============================
@@ -12453,10 +13790,13 @@ namespace cal
             if (r.status == 400 || r.status == 401)
             {
                 fatal = true;
-                err = e == "invalid_grant" ? L"Google sign-in expired or was revoked. Connect the account again." : L"Google rejected the credentials (" + FromUtf8(e) + L"). Check the Client ID and Secret.";
+                err = e == "invalid_grant"
+                  ? i18n::Tr(L"Google sign-in expired or was revoked. Connect the account again.")
+                  : std::wstring(i18n::Tr(L"Google rejected the credentials")) + L" (" + FromUtf8(e) + L"). " +
+                        i18n::Tr(L"Check the Client ID and Secret.");
             }
             else
-                err = L"Google is temporarily unavailable (HTTP " + std::to_wstring(r.status) + L").";
+                err = td::Fmt(L"Google is temporarily unavailable (HTTP %d).", (int)r.status);
             return false;
         }
         std::lock_guard<std::recursive_mutex> l(g_mu);
@@ -12582,7 +13922,8 @@ namespace cal
             }
             if (Transient(r.status))
             {
-                err = r.status == 0 ? L"Offline: changes are saved here and will sync when Google is reachable." : L"Google is busy (HTTP " + std::to_wstring(r.status) + L"). Will retry.";
+                err = r.status == 0 ? i18n::Tr(L"Offline: changes are saved here and will sync when Google is reachable.")
+                            : td::Fmt(L"Google is busy (HTTP %d). Will retry.", (int)r.status);
                 return false;
             }
             const bool ok = r.status == 200 || r.status == 204 || (p.type == 'i' && r.status == 409) || ((p.type == 'd' || p.type == 'x' || p.type == 'k') && (r.status == 404 || r.status == 410));
@@ -12593,7 +13934,7 @@ namespace cal
                 std::string msg;
                 if (const Json *e = j.Get("error"))
                     msg = e->Str_("message");
-                err = L"Google refused a change (HTTP " + std::to_wstring(r.status) + L"): " + FromUtf8(msg);
+                err = std::wstring(i18n::Tr(L"Google refused a change")) + L" (HTTP " + std::to_wstring(r.status) + L"): " + FromUtf8(msg);
                 if ((p.type == 'x' || p.type == 'k') && r.status == 403)
                     err = L"Google refused. Press Connect account again to grant the Calendar permission.";
                 if (p.type == 'i') // a new event Google will never accept: do not keep a ghost
@@ -12625,7 +13966,8 @@ namespace cal
             Json j;
             if (r.status != 200 || !ParseJson(r.body, j))
             {
-                err = r.status == 0 ? L"Offline: could not reach Google." : L"Could not read the calendar list (HTTP " + std::to_wstring(r.status) + L").";
+                err = r.status == 0 ? i18n::Tr(L"Offline: could not reach Google.")
+                            : td::Fmt(L"Could not read the calendar list (HTTP %d).", (int)r.status);
                 return false;
             }
             if (const Json *its = j.Get("items"))
@@ -12719,7 +14061,9 @@ namespace cal
             Json j;
             if (r.status != 200 || !ParseJson(r.body, j))
             {
-                err = r.status == 0 ? L"Offline: could not reach Google." : L"Could not read events of \u201C" + cal.name + L"\u201D (HTTP " + std::to_wstring(r.status) + L").";
+                err = r.status == 0 ? i18n::Tr(L"Offline: could not reach Google.")
+                            : std::wstring(i18n::Tr(L"Could not read events of")) + L" \u201C" + cal.name + L"\u201D (HTTP " +
+                                  std::to_wstring(r.status) + L").";
                 return false;
             }
             if (const Json *its = j.Get("items"))
@@ -12841,9 +14185,8 @@ namespace cal
         if (allOk && lastErr.empty())
         {
             SYSTEMTIME t = td::WallToLocal(td::WallMs());
-            wchar_t b[64];
-            _snwprintf(b, 64, L"Last synced at %ls.", td::FmtTimeOfDay(t.wHour, t.wMinute).c_str());
-            SetGMsg(emails.empty() ? L"No account connected." : b);
+            const std::wstring last = i18n::FmtS(L"Last synced at %s.", td::FmtTimeOfDay(t.wHour, t.wMinute));
+            SetGMsg(emails.empty() ? i18n::Tr(L"No account connected.") : last);
         }
         else if (!lastErr.empty())
             SetGMsg(lastErr);
@@ -13127,7 +14470,7 @@ namespace cal
         RandomBytes(rnd, 16);
         const std::string state = Base64Url(rnd, 16);
         const std::string url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + UrlEnc(cid) + "&redirect_uri=" + UrlEnc(redirect) + "&response_type=code&scope=" + UrlEnc(kScopes) + "&code_challenge=" + challenge + "&code_challenge_method=S256&state=" + state + "&access_type=offline&prompt=consent";
-        SetGMsg(L"Waiting for you to approve access in your browser\u2026");
+        SetGMsg(i18n::Tr(L"Waiting for you to approve access in your browser\u2026"));
         Changed();
         ShellExecuteW(nullptr, L"open", FromUtf8(url).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 
@@ -13158,7 +14501,8 @@ namespace cal
                     break;
                 req.append(buf, (size_t)n);
             }
-            std::string html = "<html><body style=\"font-family:Segoe UI,sans-serif;text-align:center;margin-top:15vh\"><h2>WinKlok</h2><p>You can close this tab and return to WinKlok.</p></body></html>";
+            const std::string html = "<html><body style=\"font-family:Segoe UI,sans-serif;text-align:center;margin-top:15vh\"><h2>WinKlok</h2><p>" +
+                                     ToUtf8(i18n::Tr(L"You can close this tab and return to WinKlok.")) + "</p></body></html>";
             const size_t sp1 = req.find(' '), sp2 = req.find(' ', sp1 + 1);
             if (req.compare(0, 4, "GET ") == 0 && sp2 != std::string::npos)
             {
@@ -13179,7 +14523,8 @@ namespace cal
             w.close_(cs);
         }
         if (!error.empty())
-            return error == "access_denied" ? L"Access was not granted." : L"Google returned an error: " + FromUtf8(error);
+            return error == "access_denied" ? i18n::Tr(L"Access was not granted.")
+                                             : i18n::Tr(L"Google returned an error: ") + FromUtf8(error);
         if (code.empty())
             return L"No answer was received from the browser.";
         const std::string body = "code=" + UrlEnc(code) + "&client_id=" + UrlEnc(cid) + "&client_secret=" + UrlEnc(sec) + "&redirect_uri=" + UrlEnc(redirect) + "&grant_type=authorization_code&code_verifier=" + verifier;
@@ -13190,7 +14535,8 @@ namespace cal
         if (r.status != 200 || !ParseJson(r.body, j) || j.Str_("access_token").empty() || j.Str_("refresh_token").empty())
         {
             const std::string e = j.t == Json::Obj ? j.Str_("error_description", j.Str_("error")) : std::string();
-            return L"Google did not accept the credentials: " + FromUtf8(e) + L" Check the Client ID, the Client Secret and that the OAuth client type is \u201CDesktop app\u201D.";
+            return std::wstring(i18n::Tr(L"Google did not accept the credentials")) + L": " + FromUtf8(e) + L" " +
+               i18n::Tr(L"Check the Client ID, the Client Secret and that the OAuth client type is \u201CDesktop app\u201D.");
         }
         Account a;
         a.refresh = j.Str_("refresh_token");
@@ -13210,7 +14556,7 @@ namespace cal
         {
             if (cl.status == 403)
                 return L"Google Calendar API is not enabled for your Cloud project. Enable it, then connect again (see Help).";
-            return L"Connected, but the account could not be identified (HTTP " + std::to_wstring(cl.status) + L").";
+            return std::wstring(i18n::Tr(L"Connected, but the account could not be identified (HTTP")) + L" " + std::to_wstring(cl.status) + L").";
         }
         a.email = email;
         {
@@ -13228,7 +14574,7 @@ namespace cal
         }
         g_forcePull = true;
         GoogleWake();
-        return L"Connected " + email + L". Switch to Google Calendar mode to see its events.";
+        return i18n::FmtS(L"Connected %s. Switch to Google Calendar mode to see its events.", email);
     }
     static void ConnectAsync()
     {
@@ -13511,7 +14857,8 @@ namespace ui
         ID_ST_RESTORE,
         ID_ALERT_ADD,
         ID_NOTE_SEARCH,
-        ID_NOTE_EXPORT
+        ID_NOTE_EXPORT,
+        ID_ST_LANG
     };
     enum EditSlot
     {
@@ -15283,17 +16630,7 @@ namespace ui
                 {
                     WindhawkUtils::SetWindowSubclassFromAnyThread(edits[i], BodyEditProc, 0); // rich paste and wheel input
                 }
-            SendMessageW(edits[E_TNAME], 0x1501 /*EM_SETCUEBANNER*/, TRUE, (LPARAM)L"Timer name (optional)");
-            SendMessageW(edits[E_ALABEL], 0x1501, TRUE, (LPARAM)L"Alarm name (optional)");
-            SendMessageW(edits[E_NTITLE], 0x1501, TRUE, (LPARAM)L"Title");
-            SendMessageW(edits[E_TODO], 0x1501, TRUE, (LPARAM)L"Add a task");
-            SendMessageW(edits[E_EV_TITLE], 0x1501, TRUE, (LPARAM)L"Add title");
-            SendMessageW(edits[E_EV_LOC], 0x1501, TRUE, (LPARAM)L"Add location");
-            SendMessageW(edits[E_CS_NAME], 0x1501, TRUE, (LPARAM)L"Calendar name");
-            SendMessageW(edits[E_CS_NEW], 0x1501, TRUE, (LPARAM)L"New calendar name");
-            SendMessageW(edits[E_CS_URL], 0x1501, TRUE, (LPARAM)L"iCalendar link (https://\u2026)");
-            SendMessageW(edits[E_CS_CID], 0x1501, TRUE, (LPARAM)L"Client ID");
-            SendMessageW(edits[E_CS_SEC], 0x1501, TRUE, (LPARAM)L"Client Secret (stored encrypted)");
+            ApplyCueBanners();
             SetWindowTextW(edits[E_TH], L"00");
             SetWindowTextW(edits[E_TM], L"05");
             SetWindowTextW(edits[E_TS], L"00");
@@ -15724,6 +17061,29 @@ namespace ui
             prevSm.Jump(std::min(PreviewMax(), std::max(0.f, prevSm.target)));
         }
 
+        // Placeholders are native edit-box text, so they are not drawn through Text() and need
+        // to be refreshed explicitly when the language changes.
+        void ApplyCueBanners()
+        {
+            auto cue = [&](int slot, const wchar_t *text)
+            {
+                if (edits[slot])
+                    SendMessageW(edits[slot], 0x1501 /*EM_SETCUEBANNER*/, TRUE, (LPARAM)text);
+            };
+            cue(E_TNAME, i18n::Tr(L"Timer name (optional)"));
+            cue(E_ALABEL, i18n::Tr(L"Alarm name (optional)"));
+            cue(E_NTITLE, i18n::Tr(L"Title"));
+            cue(E_TODO, i18n::Tr(L"Add a task"));
+            cue(E_EV_TITLE, i18n::Tr(L"Add title"));
+            cue(E_EV_LOC, i18n::Tr(L"Add location"));
+            cue(E_CS_NAME, i18n::Tr(L"Calendar name"));
+            cue(E_CS_NEW, i18n::Tr(L"New calendar name"));
+            cue(E_CS_URL, i18n::Tr(L"iCalendar link (https://\u2026)"));
+            cue(E_CS_CID, i18n::Tr(cal::HasClientId() ? L"Client ID saved. Type to replace" : L"Client ID"));
+            cue(E_CS_SEC, i18n::Tr(cal::HasSecret() ? L"Secret saved (encrypted). Type to replace"
+                                                   : L"Client Secret (stored encrypted)"));
+        }
+
         void SetStatus(const std::wstring &s)
         {
             statusMsg = s;
@@ -15750,7 +17110,7 @@ namespace ui
                 if (!TabVisible(id))
                     continue;
                 tabX[id] = x;
-                tabW[id] = std::max(64.f, MeasureText(kTabNames[id], 12.5f, 600) + pad);
+                tabW[id] = std::max(64.f, MeasureText(i18n::Tr(kTabNames[id]), 12.5f, 600) + pad);
                 x += tabW[id];
             }
             tabTotal = x + 6.f;
@@ -17272,7 +18632,7 @@ namespace ui
         static std::wstring TimeLabel(const cal::OccView &o, long long day)
         {
             if (o.allDay)
-                return L"All day";
+                return i18n::Tr(L"All day");
             const long long ws = cal::UtcToWall(L"*", o.s), we = cal::UtcToWall(L"*", std::max(o.e, o.s));
             auto hm = [](long long w)
             {
@@ -17286,7 +18646,7 @@ namespace ui
                 return hm(ws) + L" \u2192";
             if (day == ed)
                 return L"\u2192 " + hm(we);
-            return L"All day";
+            return i18n::Tr(L"All day");
         }
 
         // The floating card of a date with events: up to five, then "+N more".
@@ -17332,7 +18692,7 @@ namespace ui
                 Text(tl, RF(x + w - 12.f - tw, ry, tw, rowH), 11.f, 400, pal.sub, 2, 1);
             }
             if (total > shown)
-                Text(L"+" + std::to_wstring(total - shown) + L" more", RF(x + 24, y + 30.f + rowH * (float)shown, w - 36, 20), 11.5f, 600, pal.accent, 0, 1);
+                Text(td::Fmt(L"+%d more", total - shown), RF(x + 24, y + 30.f + rowH * (float)shown, w - 36, 20), 11.5f, 600, pal.accent, 0, 1);
         }
 
         // ---- date / time text <-> values (the order of day, month and year follows the Windows regional settings)
@@ -18028,9 +19388,10 @@ namespace ui
         {
             if (s.empty())
                 return 0.f;
+            const wchar_t *shown = i18n::Tr(s.c_str());
             IDWriteTextFormat *f = GetFormat(size, weight, 0, 0, false, true);
             IDWriteTextLayout *tl = nullptr;
-            if (!f || FAILED(g_dw->CreateTextLayout(s.c_str(), (UINT32)s.size(), f, width, 2000.f, &tl)) || !tl)
+            if (!f || FAILED(g_dw->CreateTextLayout(shown, (UINT32)wcslen(shown), f, width, 2000.f, &tl)) || !tl)
                 return size * 1.4f;
             DWRITE_TEXT_METRICS m{};
             tl->GetMetrics(&m);
@@ -18068,8 +19429,7 @@ namespace ui
 
         void UpdateCredCues()
         { // the boxes stay empty once saved: the cue text says that something is stored
-            SendMessageW(edits[E_CS_CID], 0x1501, TRUE, (LPARAM)(cal::HasClientId() ? L"Client ID saved. Type to replace" : L"Client ID"));
-            SendMessageW(edits[E_CS_SEC], 0x1501, TRUE, (LPARAM)(cal::HasSecret() ? L"Secret saved (encrypted). Type to replace" : L"Client Secret (stored encrypted)"));
+            ApplyCueBanners();
         }
         // sub: 1 = Calendar settings, 2 = Notification settings, 3 = General settings
         void OpenCalSettings(int sub = 1)
@@ -18085,7 +19445,7 @@ namespace ui
         // breadcrumb: Settings > <title>
         void SubHeader(const wchar_t *title)
         {
-            const float tw = MeasureText(L"Settings", 12.5f, 600);
+            const float tw = MeasureText(i18n::Tr(L"Settings"), 12.5f, 600);
             const D2D1_RECT_F r = RF(12, 52, tw + 16, 28);
             const float hov = HoverAmount(ID_CS_BACK);
             if (hov > 0.001f)
@@ -18493,7 +19853,7 @@ namespace ui
                         else
                         {
                             const int n = cal::CalClear(c->id);
-                            SetStatus(L"Removed " + std::to_wstring(n) + (n == 1 ? L" event" : L" events"));
+                            SetStatus(td::Fmt(n == 1 ? L"Removed %d event" : L"Removed %d events", n));
                         }
                         csArmedUntil = 0;
                     }
@@ -18555,7 +19915,7 @@ namespace ui
                 if (param >= 0 && param < (int)em.size())
                 {
                     if (cal::Disconnect(em[(size_t)param]))
-                        cal::SetGMsg(L"Disconnected " + em[(size_t)param] + L".");
+                        cal::SetGMsg(std::wstring(i18n::Tr(L"Disconnected")) + L" " + em[(size_t)param] + L".");
                     else
                         cal::SetGMsg(L"Another task is still running. Try again in a moment.");
                 }
@@ -18654,7 +20014,7 @@ namespace ui
                 D2D1_RECT_F r = RF(16, top, 340, kLapRow - 4);
                 RoundFill(r, 6.f, pal.card);
                 RoundStroke(r, 6.f, pal.border, 1.f);
-                Text(L"Lap " + std::to_wstring(idx + 1), RF(30, r.top, 70, RH(r)), 13.f, 400, pal.sub, 0, 1);
+                Text(td::Fmt(L"Lap %d", idx + 1), RF(30, r.top, 70, RH(r)), 13.f, 400, pal.sub, 0, 1);
                 Text(td::FmtStopwatch(split, true), RF(100, r.top, 120, RH(r)), 14.f, 600, pal.text, 1, 1);
                 Text(td::FmtStopwatch(tot, true), RF(220, r.top, 112, RH(r)), 13.f, 400, pal.sub, 2, 1);
             }
@@ -18699,13 +20059,13 @@ namespace ui
                 D2D1_RECT_F r = RF(16, y + (float)idx * 64, 340, 60);
                 RoundFill(r, 8.f, pal.card);
                 RoundStroke(r, 8.f, pal.border, 1.f);
-                std::wstring sub = t.name.empty() ? std::wstring(L"Timer") : t.name;
+                std::wstring sub = t.name.empty() ? std::wstring(i18n::Tr(L"Timer")) : t.name;
                 if (!t.running)
-                    sub += L"  \u00B7  paused";
+                    sub += std::wstring(L"  \u00B7  ") + i18n::Tr(L"paused");
                 else if (t.endWall)
                 {
                     SYSTEMTIME e = td::WallToLocal(t.endWall);
-                    sub += L"  \u00B7  ends " + td::FmtTimeOfDay(e.wHour, e.wMinute); // honours 12 h / 24 h
+                    sub += std::wstring(L"  \u00B7  ") + i18n::Tr(L"ends") + L" " + td::FmtTimeOfDay(e.wHour, e.wMinute); // honours 12 h / 24 h
                 }
                 Text(sub, RF(30, r.top + 6, 200, 16), 11.5f, 400, pal.sub, 0, 1);
                 Text(td::FmtClock((t.remainMs + 999) / 1000 * 1000), RF(30, r.top + 20, 190, 26), 21.f, 600, pal.text, 0, 1);
@@ -18762,9 +20122,9 @@ namespace ui
         static std::wstring DaysText(unsigned days)
         {
             if (days == 0)
-                return L"Once";
+                return i18n::Tr(L"Once");
             if (days == 0x7F)
-                return L"Every day";
+                return i18n::Tr(L"Every day");
             std::wstring o;
             const int fdow = FirstDayOfWeekSun();
             for (int c = 0; c < 7; ++c)
@@ -18926,7 +20286,7 @@ namespace ui
             };
             card(320, L"Snooze");
             FlatIcon(RF(212, 326, 32, 32), ID_AL_SNOOZE, 0, L"\uE70D", 12.f);
-            Text(std::to_wstring(edit.snoozeMin) + L" min", RF(244, 320, 66, 44), 13.f, 600, pal.text, 1, 1);
+            Text(td::Fmt(L"%d min", edit.snoozeMin), RF(244, 320, 66, 44), 13.f, 600, pal.text, 1, 1);
             FlatIcon(RF(310, 326, 32, 32), ID_AL_SNOOZE, 1, L"\uE70E", 12.f);
 
             card(372, L"Sound");
@@ -19079,7 +20439,9 @@ namespace ui
             Note *n = FindNote(curNote);
             FlatIcon(RF(4, 51, 30, 30), ID_NOTE_BACK, 0, L"\uE72B", 13.f);
             const int chars = (int)(n->title.size() + n->body.size());
-            Text(std::to_wstring(chars) + (chars == 1 ? L" character" : L" characters") + L"  \u00B7  saved automatically", RF(38, 50, 280, 32), 11.5f, 400, pal.sub, 0, 1);
+            Text(td::Fmt(chars == 1 ? L"%d character  \u00B7  saved automatically"
+                                    : L"%d characters  \u00B7  saved automatically", chars),
+                 RF(38, 50, 280, 32), 11.5f, 400, pal.sub, 0, 1);
             DeleteIcon(RF(334, 52, 28, 28), n->id);
             UseEdit(E_NTITLE, RF(8, 88, 356, 34), 10, 6);
             const float by = 128.f, bh = panelH - 8.f - by;
@@ -19194,7 +20556,7 @@ namespace ui
             if (created <= 0)
                 return L"";
             const SYSTEMTIME st = td::WallToLocal(created * 1000);
-            return L"Created " + DateStr(st, L"MMM d, yyyy") + L"  \u00B7  " + td::FmtTimeOfDay(st.wHour, st.wMinute);
+            return std::wstring(i18n::Tr(L"Created")) + L" " + DateStr(st, L"MMM d, yyyy") + L"  \u00B7  " + td::FmtTimeOfDay(st.wHour, st.wMinute);
         }
 
         void SaveTodos()
@@ -19483,7 +20845,7 @@ namespace ui
             // Icon (16 px) + 8 px + label are centred as one group inside the button, on the button's middle line.
             auto labelGroup = [&](const D2D1_RECT_F &b, const wchar_t *label, float &iconCx, float &iconCy)
             {
-                const float iconW = 16.f, gap = 8.f, tw = MeasureText(label, 12.f, 600);
+                const float iconW = 16.f, gap = 8.f, tw = MeasureText(i18n::Tr(label), 12.f, 600);
                 const float x0 = b.left + ((b.right - b.left) - (iconW + gap + tw)) / 2;
                 iconCx = x0 + iconW / 2;
                 iconCy = (b.top + b.bottom) / 2;
@@ -19681,7 +21043,7 @@ namespace ui
             }
             {
                 cal::ModalGuard mg;
-                if (MessageBoxW(hwnd, L"Replace your notes, tasks, alarms, timer presets and local calendars with this backup?", L"WinKlok",
+                if (MessageBoxW(hwnd, i18n::Tr(L"Replace your notes, tasks, alarms, timer presets and local calendars with this backup?"), L"WinKlok",
                                 MB_YESNO | MB_ICONQUESTION) != IDYES)
                     return;
             }
@@ -19765,6 +21127,12 @@ namespace ui
             UiWindow::Toggle(302, y + 18, ID_ST_PREVIEW, S.showPreviews.load() != 0);
             y += 64;
 
+            SettingRow(y, 70, L"Language", L"Applies immediately");
+            FlatIcon(RF(30, y + 36, 32, 32), ID_ST_LANG, -1, L"\uE76B", 12.f);
+            Text(i18n::PackName(i18n::CurrentPackIndex()), RF(66, y + 36, 200, 32), 13.f, 600, pal.text, 1, 1);
+            FlatIcon(RF(278, y + 36, 32, 32), ID_ST_LANG, 1, L"\uE76C", 12.f);
+            y += 78;
+
             SettingRow(y, 122, L"Visible tabs", L"Click to show or hide, drag to reorder");
             {
                 std::vector<int> ord;
@@ -19800,7 +21168,7 @@ namespace ui
                 const int mx = PosMax(), cur = std::min(S.panelX.load(), mx);
                 SettingRow(y, 92, L"Panel horizontal position", L"Slide along the screen. Right is the default.");
                 Text(cur == 0 ? L"Right edge" : cur >= mx ? L"Left edge"
-                                                          : std::to_wstring(cur) + L" px from right",
+                                                          : td::Fmt(L"%d px from right", cur),
                      RF(190, y + 9, 150, 20), 12.f, 600, pal.sub, 2, 1);
                 FlatIcon(RF(30, y + 52, 30, 30), ID_ST_POSX, 0, L"\uE738", 12.f);
                 FlatIcon(RF(312, y + 52, 30, 30), ID_ST_POSX, 1, L"\uE710", 12.f);
@@ -20304,6 +21672,15 @@ namespace ui
                 td::g_set.acrylic = param;
                 td::g_set.Save();
                 ApplyComposition();
+                break;
+            case ID_ST_LANG:
+                i18n::CycleLanguage(param < 0 ? -1 : 1);
+                td::g_set.Save();
+                ApplyCueBanners();
+                helpWrapH.clear(); // cached paragraph heights depend on the language
+                helpFullH = -1.f;
+                LayoutTabs();
+                tb::PostRefreshAll(); // taskbar previews use the same table
                 break;
             case ID_ST_SYNC:
                 if (StartTimeSync())
@@ -21717,9 +23094,9 @@ namespace ui
             if (diff < 60)
                 return L"Now";
             if (diff < 3600)
-                return std::to_wstring(diff / 60) + L" min";
+                return td::Fmt(L"%d min", (int)(diff / 60));
             if (diff < 86400)
-                return std::to_wstring(diff / 3600) + L" h";
+                return td::Fmt(L"%d h", (int)(diff / 3600));
             if (diff < 172800)
                 return L"Yesterday";
             return DateStr(td::WallToLocal(arrival), L"MMM d");
@@ -22098,7 +23475,8 @@ namespace ui
                     if (hov > 0.001f)
                         RoundFill(b, 6.f, Fade(pal.cardHover, hov));
                     const size_t more = g.idx.size() - 3;
-                    Text(g.expanded ? std::wstring(L"Show less") : L"Show " + std::to_wstring(more) + (more == 1 ? L" more notification" : L" more notifications"),
+                    Text(g.expanded ? std::wstring(i18n::Tr(L"Show less"))
+                                    : td::Fmt(more == 1 ? L"Show %d more notification" : L"Show %d more notifications", (int)more),
                          b, 12.f, 600, pal.accent, 1, 1);
                     if (!lv && Visible(b))
                         AddHit(b, ID_NF_GROUP_MORE, r.group);
@@ -22480,8 +23858,8 @@ namespace ui
                 return (long long)(u.QuadPart / 864000000000ULL);
             };
             const long long diff = dayIndex(now) - dayIndex(st);
-            std::wstring day = diff == 0   ? L"Today"
-                               : diff == 1 ? L"Yesterday"
+            std::wstring day = diff == 0   ? i18n::Tr(L"Today")
+                               : diff == 1 ? i18n::Tr(L"Yesterday")
                                            : DateStr(st, st.wYear == now.wYear ? L"ddd, MMM d" : L"ddd, MMM d, yyyy");
             return day + L", " + td::FmtTimeOfDay(st.wHour, st.wMinute);
         }
@@ -22490,7 +23868,7 @@ namespace ui
         {
             const int n = (int)items.size();
             Text(L"While you were away", RF(20, 14, W - 40, 26), 16.5f, 600, pal.text, 0, 1);
-            Text(n == 1 ? std::wstring(L"You missed 1 alarm or timer") : L"You missed " + std::to_wstring(n) + L" alarms and timers",
+            Text(td::Fmt(n == 1 ? L"You missed 1 alarm or timer" : L"You missed %d alarms and timers", n),
                  RF(20, 38, W - 40, 20), 12.5f, 400, pal.sub, 0, 1);
             float y = 66.f;
             const int shown = std::min(n, 5);
@@ -22503,18 +23881,18 @@ namespace ui
                 Circle(40, y + 23, 15, pal.accent);
                 Text(m.isAlarm ? L"\uEA8F" : L"\uE916", RF(25, y + 8, 30, 30), 14.f, 400, pal.onAccent, 1, 1, true);
                 Text(m.title, RF(64, y + 5, W - 96, 20), 13.5f, 600, pal.text, 0, 1);
-                std::wstring sub = m.isAlarm ? L"Alarm  \u2022  " : L"Timer ended  \u2022  ";
+                std::wstring sub = i18n::Tr(m.isAlarm ? L"Alarm  \u2022  " : L"Timer ended  \u2022  ");
                 sub += When(m.whenWall);
                 if (!m.isAlarm && m.totalMs > 0)
                     sub += L"  \u2022  " + td::FmtDuration(m.totalMs);
                 if (m.count > 1)
-                    sub += L"  \u2022  " + std::to_wstring(m.count) + L" times";
+                    sub += L"  \u2022  " + td::Fmt(L"%d times", m.count);
                 Text(sub, RF(64, y + 24, W - 96, 18), 11.5f, 400, pal.sub, 0, 1);
                 y += 52.f;
             }
             if (n > shown)
             {
-                Text(L"+ " + std::to_wstring(n - shown) + L" more", RF(20, y - 2, W - 40, 20), 12.f, 400, pal.sub, 0, 1);
+                Text(td::Fmt(L"+ %d more", n - shown), RF(20, y - 2, W - 40, 20), 12.f, 400, pal.sub, 0, 1);
                 y += 22.f;
             }
             Btn(RF(16, y + 6, W - 32, 34), ID_ALERT_DISMISS, 0, L"Dismiss", 1, 13.f);
@@ -22535,7 +23913,7 @@ namespace ui
             if (ev.isAlarm)
             {
                 const float bw = (W - 40) / 2;
-                Btn(RF(16, by, bw, 34), ID_ALERT_SNOOZE, 0, L"Snooze " + std::to_wstring(ev.snoozeMin) + L" min", 0, 13.f);
+                Btn(RF(16, by, bw, 34), ID_ALERT_SNOOZE, 0, td::Fmt(L"Snooze %d min", ev.snoozeMin), 0, 13.f);
                 Btn(RF(24 + bw, by, bw, 34), ID_ALERT_DISMISS, 0, L"Dismiss", 1, 13.f);
             }
             else
@@ -23048,6 +24426,7 @@ static DWORD WINAPI InitThreadProc(LPVOID)
 
 BOOL Wh_ModInit()
 {
+    i18n::Init();     // load built-in and %LOCALAPPDATA%\WinKlok\translations\*.wklang packs
     td::g_set.Load(); // read-only, safe in every process
     if (!tb::InstallHooks())
     {

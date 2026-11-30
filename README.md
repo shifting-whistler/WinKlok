@@ -118,6 +118,7 @@ Ever felt tired of moving those bulky floating panels just for a stopwatch or ti
 
 ### Settings
 * Settings is split into **General**, **Notification** and **Calendar** pages.
+* **Languages**: English, 简体中文 and 繁體中文 are built in. Choose one in **Settings > General > Language**, or keep **Follow Windows**.
 * General: taskbar previews, which tabs are shown (drag them to reorder), preview layout, 12/24-hour time (applied everywhere), clock with seconds, panel material (acrylic or simple), default timer / alarm sounds and the **panel horizontal position**.
 * The panel opens in the corner next to the clock (below the taskbar when the taskbar is at the top). The position slider moves it along the screen in single-pixel steps, up to the left edge (useful on ultrawide screens); the notification stack then rises from the taskbar instead of sliding in from the edge.
 * **Backup and restore** of your notes, tasks, alarms, timer presets and local calendars in one file (Settings > General). Google data and sign-in details are never included.
@@ -142,6 +143,19 @@ tone for both timers and alarms.
 * Right-click a timer preset to reveal its remove button.
 * WinKlok always hides the Windows notification bell while it runs. Its own notification icon is optional: turn it off in Settings and, with *Above WinKlok*, the clock still opens the notifications together with the panel.
 
+## Languages
+
+The whole interface, taskbar previews, date patterns and alert windows follow the language
+selected in **Settings > General > Language**. English, Simplified Chinese (`zh-CN`) and
+Traditional Chinese (`zh-TW`) are built in; **Follow Windows** uses the Windows display language.
+
+Adding a language does not require code changes: drop a UTF-8 `.wklang` file into
+`%LOCALAPPDATA%\WinKlok\translations\` (format and a full guide are in
+[`translations/README.md`](translations/README.md)). Missing rows fall back to English, so a
+translation can be filled in gradually. To ship a language inside the mod, copy one of the
+`kLangZhCN` / `kLangZhTW` tables, translate the right-hand column and add one line to
+`i18n::Init()`.
+
 ## Compatibility
 * Windows 11 with the XAML taskbar, 64-bit only.
 * Do not combine with other mods that rebuild the taskbar clock area (for example *Taskbar Clock
@@ -159,6 +173,8 @@ tone for both timers and alarms.
 * Alarm sounds are synthesised at runtime into in-memory WAV buffers, so nothing needs to be shipped.
 * The pasted-HTML to Markdown converter lives next to the Notes editor and understands the clipboard
   *HTML Format* produced by modern browsers and chat apps.
+* UI text is looked up through `i18n::Tr()` in the text primitives, so a new string only needs one row
+  in each language table. External `.wklang` packs add languages without rebuilding.
 * Contributions, bug reports and ideas are welcome on GitHub.
 
 ## Contributing and support
