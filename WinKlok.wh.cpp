@@ -279,6 +279,7 @@ namespace td
         std::atomic<bool> bellUnset{false};              // never chosen yet: the first run copies the state of the Windows bell
         std::atomic<int> hour24{-1};                     // -1 = follow Windows (default), 0 = 12 h, 1 = 24 h
         std::atomic<int> acrylic{1};                     // 1 = acrylic blur when Windows transparency is on, 0 = simple transparency
+        std::atomic<int> win10Style{0};                  // 1 = Windows 10 (sharp corners, flush dock), 0 = Windows 11 (rounded, floating)
         std::atomic<int> timerSound{kTimerSound};        // default sound when a timer ends
         std::atomic<int> alarmSound{kDefaultAlarmSound}; // default sound for new alarms (follows the last saved alarm)
         std::atomic<int> alarmSnooze{10};                // default snooze (minutes) for new alarms (follows the last saved alarm)
@@ -306,6 +307,7 @@ namespace td
             showSeconds = Wh_GetIntValue(L"showSeconds", 0) != 0 ? 1 : 0;
             hour24 = Wh_GetIntValue(L"hour24", -1);
             acrylic = Wh_GetIntValue(L"acrylic", 1);
+            win10Style = Wh_GetIntValue(L"win10Style", 0) ? 1 : 0;
             timerSound = std::min(kSoundCount - 1, std::max(0, Wh_GetIntValue(L"timerSound", kTimerSound)));
             alarmSound = std::min(kSoundCount - 1, std::max(0, Wh_GetIntValue(L"alarmSound", kDefaultAlarmSound)));
             alarmSnooze = std::min(60, std::max(1, Wh_GetIntValue(L"alarmSnooze", 10)));
@@ -325,6 +327,7 @@ namespace td
             Wh_SetIntValue(L"showSeconds", showSeconds);
             Wh_SetIntValue(L"hour24", hour24);
             Wh_SetIntValue(L"acrylic", acrylic);
+            Wh_SetIntValue(L"win10Style", win10Style);
             Wh_SetIntValue(L"timerSound", timerSound);
             Wh_SetIntValue(L"alarmSound", alarmSound);
             Wh_SetIntValue(L"alarmSnooze", alarmSnooze);
@@ -2914,6 +2917,327 @@ namespace tb
 } // namespace tb
 
 // ============================================================================
+//  WIN32 TASKBAR INTEGRATION (ExplorerPatcher / Windows 10 Taskbar)
+// ============================================================================
+namespace tb_win32
+{
+    struct SubclassedClock
+    {
+        HWND hwnd = nullptr;
+        LONG_PTR wndProc = 0;
+    };
+
+    static std::vector<SubclassedClock> g_subclassedClocks;
+    static std::mutex g_clockMtx;
+    static HANDLE g_watchThread = nullptr;
+    static HANDLE g_watchStop = nullptr;
+    static std::atomic<bool> g_isShellOwner{false};
+
+    static LRESULT CALLBACK Win32ClockSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
+                                                   DWORD_PTR /*dwRefData*/)
+    {
+        switch (uMsg)
+        {
+        case WM_MOUSEACTIVATE:
+            if (WkActive())
+            {
+                ui::NotifyTaskbarClockPress();
+            }
+            break;
+
+        case WM_LBUTTONDOWN:
+            if (WkActive())
+            {
+                ui::NotifyTaskbarClockPress();
+                SetCapture(hWnd);
+                return 0; // Prevent Explorer from opening default flyout
+            }
+            break;
+
+        case WM_LBUTTONUP:
+            if (GetCapture() == hWnd)
+                ReleaseCapture();
+            if (WkActive())
+            {
+                POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+                RECT rc;
+                GetClientRect(hWnd, &rc);
+                if (PtInRect(&rc, pt))
+                {
+                    ui::RequestTogglePanel(false);
+                }
+                return 0;
+            }
+            break;
+
+        case WM_LBUTTONDBLCLK:
+            if (WkActive())
+            {
+                ui::RequestTogglePanel(false);
+                return 0;
+            }
+            break;
+
+        case WM_NCLBUTTONDOWN:
+            if (WkActive())
+            {
+                ui::NotifyTaskbarClockPress();
+                return 0;
+            }
+            break;
+
+        case WM_NCLBUTTONUP:
+            if (WkActive())
+            {
+                ui::RequestTogglePanel(false);
+                return 0;
+            }
+            break;
+
+        case WM_POINTERDOWN:
+            if (WkActive())
+            {
+                ui::NotifyTaskbarClockPress();
+                return 0;
+            }
+            break;
+
+        case WM_POINTERUP:
+            if (WkActive())
+            {
+                ui::RequestTogglePanel(false);
+                return 0;
+            }
+            break;
+
+        case WM_CAPTURECHANGED:
+            break;
+
+        case WM_NCDESTROY:
+        {
+            std::lock_guard<std::mutex> lock(g_clockMtx);
+            g_subclassedClocks.erase(
+                std::remove_if(g_subclassedClocks.begin(), g_subclassedClocks.end(),
+                               [hWnd](const SubclassedClock &e) { return e.hwnd == hWnd; }),
+                g_subclassedClocks.end());
+            break;
+        }
+        }
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+
+    static void PruneDeadClocksLocked()
+    {
+        g_subclassedClocks.erase(
+            std::remove_if(g_subclassedClocks.begin(), g_subclassedClocks.end(),
+                           [](const SubclassedClock &e) { return !e.hwnd || !IsWindow(e.hwnd); }),
+            g_subclassedClocks.end());
+    }
+
+    static void AttachToClockWindow(HWND hWnd)
+    {
+        if (!hWnd || !IsWindow(hWnd) || g_shuttingDown.load())
+            return;
+
+        const LONG_PTR curProc = GetWindowLongPtrW(hWnd, GWLP_WNDPROC);
+        {
+            std::lock_guard<std::mutex> lock(g_clockMtx);
+            PruneDeadClocksLocked();
+            for (const auto &e : g_subclassedClocks)
+            {
+                if (e.hwnd == hWnd && e.wndProc == curProc)
+                    return;
+            }
+        }
+
+        if (WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd, Win32ClockSubclassProc, 0))
+        {
+            const LONG_PTR newProc = GetWindowLongPtrW(hWnd, GWLP_WNDPROC);
+            std::lock_guard<std::mutex> lock(g_clockMtx);
+            PruneDeadClocksLocked();
+            auto it = std::find_if(g_subclassedClocks.begin(), g_subclassedClocks.end(),
+                                   [hWnd](const SubclassedClock &e) { return e.hwnd == hWnd; });
+            if (it != g_subclassedClocks.end())
+                it->wndProc = newProc;
+            else
+                g_subclassedClocks.push_back({hWnd, newProc});
+
+            WCHAR cls[64] = {};
+            GetClassNameW(hWnd, cls, 64);
+            Wh_Log(L"Subclassed Win32 clock %p (%s) wndProc=%p", hWnd, cls, (void *)newProc);
+        }
+        else
+        {
+            Wh_Log(L"SetWindowSubclassFromAnyThread failed for %p (%u)", hWnd, GetLastError());
+        }
+    }
+
+    static void FindAndSubclassExistingClocks()
+    {
+        if (g_shuttingDown.load() || !g_isShellOwner.load())
+            return;
+
+        HWND hPrimary = FindWindowW(L"Shell_TrayWnd", nullptr);
+        if (hPrimary)
+        {
+            HWND hTrayNotify = FindWindowExW(hPrimary, nullptr, L"TrayNotifyWnd", nullptr);
+            if (hTrayNotify)
+            {
+                HWND hClock = FindWindowExW(hTrayNotify, nullptr, L"TrayClockWClass", nullptr);
+                if (hClock)
+                    AttachToClockWindow(hClock);
+            }
+            EnumChildWindows(
+                hPrimary,
+                [](HWND hChild, LPARAM) -> BOOL {
+                    WCHAR c[64] = {};
+                    if (GetClassNameW(hChild, c, 64) &&
+                        (_wcsicmp(c, L"TrayClockWClass") == 0 || _wcsicmp(c, L"ClockButton") == 0))
+                    {
+                        AttachToClockWindow(hChild);
+                    }
+                    return TRUE;
+                },
+                0);
+        }
+
+        for (HWND hSec = nullptr; (hSec = FindWindowExW(nullptr, hSec, L"Shell_SecondaryTrayWnd", nullptr));)
+        {
+            HWND hClock = FindWindowExW(hSec, nullptr, L"ClockButton", nullptr);
+            if (!hClock)
+            {
+                HWND hSecNotify = FindWindowExW(hSec, nullptr, L"TrayNotifyWnd", nullptr);
+                if (hSecNotify)
+                    hClock = FindWindowExW(hSecNotify, nullptr, L"TrayClockWClass", nullptr);
+            }
+            if (hClock)
+                AttachToClockWindow(hClock);
+            EnumChildWindows(
+                hSec,
+                [](HWND hChild, LPARAM) -> BOOL {
+                    WCHAR c[64] = {};
+                    if (GetClassNameW(hChild, c, 64) &&
+                        (_wcsicmp(c, L"ClockButton") == 0 || _wcsicmp(c, L"TrayClockWClass") == 0))
+                    {
+                        AttachToClockWindow(hChild);
+                    }
+                    return TRUE;
+                },
+                0);
+        }
+    }
+
+    using CreateWindowExW_t = decltype(&CreateWindowExW);
+    static CreateWindowExW_t g_origCreateWindowExW = nullptr;
+
+    static HWND WINAPI CreateWindowExW_Hook(DWORD dwExStyle, LPCWSTR lpClassName, LPCWSTR lpWindowName,
+                                            DWORD dwStyle, int X, int Y, int nWidth, int nHeight,
+                                            HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam)
+    {
+        HWND hWnd = g_origCreateWindowExW(dwExStyle, lpClassName, lpWindowName, dwStyle,
+                                          X, Y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+        if (hWnd && !g_shuttingDown.load() && g_isShellOwner.load())
+        {
+            bool isClock = false;
+            if ((reinterpret_cast<ULONG_PTR>(lpClassName) & ~static_cast<ULONG_PTR>(0xFFFF)) != 0)
+            {
+                isClock = (_wcsicmp(lpClassName, L"TrayClockWClass") == 0 ||
+                           _wcsicmp(lpClassName, L"ClockButton") == 0);
+            }
+            else if (lpClassName != nullptr)
+            {
+                WCHAR cls[64] = {};
+                if (GetClassNameW(hWnd, cls, 64) > 0)
+                {
+                    isClock = (_wcsicmp(cls, L"TrayClockWClass") == 0 ||
+                               _wcsicmp(cls, L"ClockButton") == 0);
+                }
+            }
+            if (isClock)
+            {
+                AttachToClockWindow(hWnd);
+            }
+        }
+        return hWnd;
+    }
+
+    static bool InstallCreateHook()
+    {
+        HMODULE user32 = GetModuleHandleW(L"user32.dll");
+        if (user32)
+        {
+            auto pCreateWindowExW = reinterpret_cast<CreateWindowExW_t>(GetProcAddress(user32, "CreateWindowExW"));
+            if (pCreateWindowExW)
+            {
+                return WindhawkUtils::SetFunctionHook(pCreateWindowExW, CreateWindowExW_Hook, &g_origCreateWindowExW) != 0;
+            }
+        }
+        return false;
+    }
+
+    static void StartWatcher()
+    {
+        g_isShellOwner = true;
+        FindAndSubclassExistingClocks();
+
+        if (!g_watchStop)
+            g_watchStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        if (g_watchStop && !g_watchThread)
+        {
+            g_watchThread = CreateThread(
+                nullptr, 0,
+                [](LPVOID) -> DWORD {
+                    for (int i = 0; i < 8 && WaitForSingleObject(g_watchStop, 300) == WAIT_TIMEOUT; ++i)
+                    {
+                        if (!g_shuttingDown.load())
+                            FindAndSubclassExistingClocks();
+                    }
+                    while (WaitForSingleObject(g_watchStop, 1500) == WAIT_TIMEOUT)
+                    {
+                        if (!g_shuttingDown.load())
+                            FindAndSubclassExistingClocks();
+                    }
+                    return 0;
+                },
+                nullptr, 0, nullptr);
+        }
+    }
+
+    static void CleanupAll()
+    {
+        g_isShellOwner = false;
+        if (g_watchStop)
+            SetEvent(g_watchStop);
+        if (g_watchThread)
+        {
+            WaitForSingleObject(g_watchThread, INFINITE);
+            CloseHandle(g_watchThread);
+            g_watchThread = nullptr;
+        }
+        if (g_watchStop)
+        {
+            CloseHandle(g_watchStop);
+            g_watchStop = nullptr;
+        }
+
+        std::vector<SubclassedClock> toUnsubclass;
+        {
+            std::lock_guard<std::mutex> lock(g_clockMtx);
+            toUnsubclass = g_subclassedClocks;
+            g_subclassedClocks.clear();
+        }
+
+        for (const auto &e : toUnsubclass)
+        {
+            if (e.hwnd && IsWindow(e.hwnd))
+            {
+                WindhawkUtils::RemoveWindowSubclassFromAnyThread(e.hwnd, Win32ClockSubclassProc);
+            }
+        }
+    }
+} // namespace tb_win32
+
+// ============================================================================
 //  NATIVE UI PRIMITIVES
 //  Plain Win32 + Direct2D/DirectWrite rendering, theme, acrylic, hit-testing, input.
 // ============================================================================
@@ -4191,9 +4515,10 @@ namespace ui
         void Chip(D2D1_RECT_F r, int id, int param, const std::wstring &label, bool selected)
         {
             const float hov = HoverAmount(id, param);
-            RoundFill(r, RH(r) / 2, selected ? Mix(pal.accent, pal.accentHover, hov) : Mix(pal.card, pal.cardHover, hov));
+            const float rad = td::g_set.win10Style.load() ? 0.f : RH(r) / 2;
+            RoundFill(r, rad, selected ? Mix(pal.accent, pal.accentHover, hov) : Mix(pal.card, pal.cardHover, hov));
             if (!selected)
-                RoundStroke(r, RH(r) / 2, pal.border, 1.f);
+                RoundStroke(r, rad, pal.border, 1.f);
             Text(label, r, 12.f, selected ? 600 : 400, selected ? pal.onAccent : pal.text, 1, 1);
             AddHit(r, id, param);
         }
@@ -4224,7 +4549,7 @@ namespace ui
         {
             const float hov = HoverAmount(id, param);
             if (hov > 0.001f)
-                RoundFill(r, 6.f, Fade(pal.cardHover, hov));
+                RoundFill(r, td::g_set.win10Style.load() ? 0.f : 6.f, Fade(pal.cardHover, hov));
             Text(glyph, r, glyphSize, 400, pal.text, 1, 1, true);
             AddHit(r, id, param);
         }
@@ -4637,7 +4962,7 @@ namespace ui
 
     static void DwmStyle(HWND hwnd, const Palette &pal)
     {
-        DWORD round = 2; // DWMWCP_ROUND
+        DWORD round = td::g_set.win10Style.load() ? 1 : 2; // DWMWCP_DONOTROUND vs DWMWCP_ROUND
         DwmSetWindowAttribute(hwnd, 33, &round, sizeof(round));
         BOOL dark = pal.dark ? TRUE : FALSE; // DWMWA_USE_IMMERSIVE_DARK_MODE
         DwmSetWindowAttribute(hwnd, 20, &dark, sizeof(dark));
@@ -13432,6 +13757,7 @@ namespace ui
         ID_ST_LAYOUT,
         ID_ST_FORMAT,
         ID_ST_ACRYLIC,
+        ID_ST_WIN10STYLE,
         ID_ST_TSOUND,
         ID_ST_TSOUND_PLAY,
         ID_ST_ASOUND,
@@ -15112,6 +15438,7 @@ namespace ui
     static void ToggleNotifications();                                // the taskbar bell
     static void NotifPoll();                                          // keeps the bell's notification count current while the panels are closed
     static void NotifFollowStack(int panelX, int panelY, int panelW); // the card above follows a resizing panel
+    static void NotifApplyMaterial();                                 // keeps the notification card material in sync live
     static void StepStackedFlyouts(FlyoutWindow &panel);              // one slide step for the panel and a stacked card together
 
     // ---------------------------------------------------------------------------------------------
@@ -16430,7 +16757,7 @@ namespace ui
             const float workH = (float)(dockTop ? mi.rcWork.bottom - panelWorkBottom : panelWorkBottom - mi.rcWork.top) / scale;
             panelH = std::min(kPanelH + CalendarClockOffset(), std::max(140.f, workH - 24.f));
             const int w = (int)std::lround(kPanelW * scale), h = (int)std::lround((collapsed ? CollapsedH() : panelH) * scale);
-            const int margin = (int)std::lround(12.f * scale);
+            const int margin = td::g_set.win10Style.load() ? 0 : (int)std::lround(12.f * scale);
             const int x = FlyoutLeft(mi, w, margin);
             const int y = dockTop ? panelWorkBottom + margin : std::max(static_cast<int>(mi.rcWork.top), panelWorkBottom - h - margin);
             slideHorizontal = withNotif && td::g_set.panelX.load() == 0; // moved off the corner: the stack rises from the taskbar instead
@@ -19796,6 +20123,10 @@ namespace ui
             Chip(RF(30, y + 36, 150, 26), ID_ST_ACRYLIC, 1, L"Acrylic blur", S.acrylic.load() != 0);
             Chip(RF(192, y + 36, 150, 26), ID_ST_ACRYLIC, 0, L"Simple", S.acrylic.load() == 0);
             y += 78;
+            SettingRow(y, 70, L"Flyout style", L"");
+            Chip(RF(30, y + 36, 150, 26), ID_ST_WIN10STYLE, 1, L"Windows 10", S.win10Style.load() != 0);
+            Chip(RF(192, y + 36, 150, 26), ID_ST_WIN10STYLE, 0, L"Windows 11", S.win10Style.load() == 0);
+            y += 78;
             {
                 const int mx = PosMax(), cur = std::min(S.panelX.load(), mx);
                 SettingRow(y, 92, L"Panel horizontal position", L"Slide along the screen. Right is the default.");
@@ -20193,6 +20524,7 @@ namespace ui
                 td::g_set.notifMode = param;
                 td::g_set.Save();
                 break;
+
             case ID_ABOUT_ISSUES:
                 ShellExecuteW(nullptr, L"open", WK_ISSUES_URL, nullptr, nullptr, SW_SHOWNORMAL);
                 return;
@@ -20304,6 +20636,31 @@ namespace ui
                 td::g_set.acrylic = param;
                 td::g_set.Save();
                 ApplyComposition();
+                NotifApplyMaterial();
+                break;
+            case ID_ST_WIN10STYLE:
+                td::g_set.win10Style = param;
+                td::g_set.Save();
+                ApplyComposition();
+                {
+                    HMONITOR mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                    MONITORINFO mi{sizeof(mi)};
+                    if (GetMonitorInfoW(mon, &mi))
+                    {
+                        const float sc = Scale();
+                        const int w = (int)std::lround(kPanelW * sc), h = (int)std::lround((collapsed ? CollapsedH() : panelH) * sc);
+                        const int m = td::g_set.win10Style.load() ? 0 : (int)std::lround(12.f * sc);
+                        const int x = FlyoutLeft(mi, w, m);
+                        const int y = dockTop ? panelWorkBottom + m : std::max(static_cast<int>(mi.rcWork.top), panelWorkBottom - h - m);
+                        panelAnimationX = x;
+                        panelAnimationEndY = y;
+                        panelAnimationWidth = w;
+                        panelAnimationHeight = h;
+                        SetWindowPos(hwnd, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                        OnMaterialApplied(alphaTarget);
+                        NotifFollowStack(x, y, w);
+                    }
+                }
                 break;
             case ID_ST_SYNC:
                 if (StartTimeSync())
@@ -21766,9 +22123,11 @@ namespace ui
             dockTop = TaskbarOnTop(mon, mi, topLine);
             panelWorkBottom = dockTop ? topLine : TaskbarBandTop(mon, mi, Scale());
             const float scale = Scale();
-            panelH = std::min(kMaxH, std::max(kMinH, (float)(dockTop ? mi.rcWork.bottom - panelWorkBottom : panelWorkBottom - mi.rcWork.top) / scale - 24.f));
+            const bool w10 = td::g_set.win10Style.load() != 0;
+            const float availShow = (float)(dockTop ? mi.rcWork.bottom - panelWorkBottom : panelWorkBottom - mi.rcWork.top) / scale;
+            panelH = w10 ? std::max(kMinH, availShow) : std::min(kMaxH, std::max(kMinH, availShow - 24.f));
             BuildRows();
-            const int w = (int)std::lround(kPanelW * scale), h = (int)std::lround(panelH * scale), margin = (int)std::lround(12.f * scale);
+            const int w = (int)std::lround(kPanelW * scale), h = (int)std::lround(panelH * scale), margin = w10 ? 0 : (int)std::lround(12.f * scale);
             const int x = FlyoutLeft(mi, w, margin);
             const int y = dockTop ? panelWorkBottom + margin : std::max(static_cast<int>(mi.rcWork.top), panelWorkBottom - h - margin);
             if (!(IsWindowVisible(hwnd) && panelAnimation == PanelAnimationState::Closing))
@@ -21784,11 +22143,12 @@ namespace ui
             Prepare(mi);
             panelWorkBottom = bandTop;
             const float scale = Scale();
-            const int gap = (int)std::lround(8.f * scale), margin = (int)std::lround(12.f * scale);
+            const bool w10 = td::g_set.win10Style.load() != 0;
+            const int gap = w10 ? 0 : (int)std::lround(8.f * scale), margin = w10 ? 0 : (int)std::lround(12.f * scale);
             dockTop = g_panel && g_panel->dockTop; // top bar: the card hangs below the panel instead of above it
             const int below = panelY + (g_panel ? g_panel->panelAnimationHeight : 0) + gap;
             const float availDip = dockTop ? (float)(mi.rcWork.bottom - below - margin) / scale : (float)(panelY - gap - mi.rcWork.top - margin) / scale;
-            panelH = std::min(StackMaxH(), std::max(120.f, availDip));
+            panelH = w10 ? std::max(120.f, availDip) : std::min(StackMaxH(), std::max(120.f, availDip));
             BuildRows();
             const int h = (int)std::lround(panelH * scale);
             const int y = dockTop ? below : std::max(static_cast<int>(mi.rcWork.top), panelY - gap - h);
@@ -21831,16 +22191,24 @@ namespace ui
             if (!GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY), &mi))
                 return;
             const float scale = Scale();
-            const int gap = (int)std::lround(8.f * scale), margin = (int)std::lround(12.f * scale);
-            const float k = g_panel ? g_panel->stackK : 0.f; // grow smoothly with the panel's animation
+            const bool w10 = td::g_set.win10Style.load() != 0;
+            const int gap = w10 ? 0 : (int)std::lround(8.f * scale), margin = w10 ? 0 : (int)std::lround(12.f * scale);
+            const float k = g_panel ? g_panel->stackK : 0.f;
             RECT pr{};
             const bool top = g_panel && g_panel->dockTop && GetWindowRect(g_panel->hwnd, &pr); // top bar: below the panel
             const float avail = top ? (float)(mi.rcWork.bottom - (pr.bottom + gap) - margin) / scale : (float)(panelY - gap - mi.rcWork.top - margin) / scale;
-            panelH = std::min(460.f + (kMaxH - 460.f) * k, std::max(120.f, avail));
+            panelH = w10 ? std::max(120.f, avail) : std::min(460.f + (kMaxH - 460.f) * k, std::max(120.f, avail));
             const int h = (int)std::lround(panelH * scale);
             const int y = top ? pr.bottom + gap : std::max(static_cast<int>(mi.rcWork.top), panelY - gap - h);
-            SetWindowPos(hwnd, nullptr, panelX, y, panelW, h, SWP_NOZORDER | SWP_NOACTIVATE);
+            DwmStyle(hwnd, pal);
+            panelAnimationX = panelX;
+            panelAnimationEndY = y;
+            panelAnimationWidth = panelW;
+            panelAnimationHeight = h;
+            SetWindowPos(hwnd, nullptr, panelX, y, panelW, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             BuildRows();
+            sm.target = std::min(sm.target, MaxScroll());
+            sm.pos = std::min(sm.pos, MaxScroll());
             Invalidate();
         }
 
@@ -22177,9 +22545,17 @@ namespace ui
                 }
                 break;
             case ID_NF_SETTINGS:
-                ShellExecuteW(nullptr, L"open", L"ms-settings:notifications", nullptr, nullptr, SW_SHOWNORMAL);
+            {
                 Dismiss();
+                SHELLEXECUTEINFOW sei{};
+                sei.cbSize = sizeof(sei);
+                sei.fMask = SEE_MASK_ASYNCOK | SEE_MASK_FLAG_NO_UI;
+                sei.lpVerb = L"open";
+                sei.lpFile = L"ms-settings:notifications";
+                sei.nShow = SW_SHOWNORMAL;
+                ShellExecuteExW(&sei);
                 return;
+            }
             case ID_NF_OPENWIN:
                 Dismiss();
                 tb::OpenWindowsNotifications();
@@ -22335,6 +22711,14 @@ namespace ui
     {
         if (g_notif)
             g_notif->FollowStack(panelX, panelY, panelW);
+    }
+    static void NotifApplyMaterial()
+    {
+        if (g_notif && g_notif->hwnd)
+        {
+            g_notif->ApplyComposition();
+            g_notif->Invalidate();
+        }
     }
     static void NotifCloseStacked()
     {
@@ -23043,6 +23427,8 @@ static DWORD WINAPI InitThreadProc(LPVOID)
     }
     if (!ui::Start())
         Wh_Log(L"could not start the UI thread");
+    tb_win32::StartWatcher();
+    Wh_Log(L"Shell-owner init complete (pid %u)", pid);
     return 0;
 }
 
@@ -23054,6 +23440,7 @@ BOOL Wh_ModInit()
         Wh_Log(L"could not install hooks");
         return FALSE;
     }
+    tb_win32::InstallCreateHook();
     g_initStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_initThread = g_initStop ? CreateThread(nullptr, 0, InitThreadProc, nullptr, 0, nullptr) : nullptr;
     if (!g_initThread)
@@ -23064,16 +23451,25 @@ BOOL Wh_ModInit()
         g_initStop = nullptr;
         g_shuttingDown = true;
         tb::CleanupAll();
+        tb_win32::CleanupAll();
         return FALSE;
     }
     Wh_Log(L"Initialised");
     return TRUE;
 }
 
+void Wh_ModAfterInit()
+{
+    tb_win32::FindAndSubclassExistingClocks();
+}
+
 void Wh_ModBeforeUninit()
 {
     g_shuttingDown = true;
+    if (g_initStop)
+        SetEvent(g_initStop);
     tb::CleanupAll();
+    tb_win32::CleanupAll();
 }
 
 void Wh_ModUninit()
